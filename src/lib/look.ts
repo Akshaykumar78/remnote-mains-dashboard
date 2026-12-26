@@ -36,9 +36,12 @@ const TICK = (fill: string, mark: string) =>
 const RING = (line: string) =>
   `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='4.900' fill='none' stroke='%23${line}' stroke-width='1.300'/%3E%3C/svg%3E")`;
 
+/** The page behind everything, the same on the dashboard and on folder pages. */
+export const PAPER = { light: '#faf6ef', dark: '#211f1c' };
+
 // Low glare, brightness before hue: a brighter tick is a stronger card, and the tick itself says "seen".
 const LIGHT = `--fl-head:#1a1a1a;--fl-text:#2b2a2f;--fl-dim:#6b665e;--fl-year:#80591a;--fl-count:#4a4a4a;--fl-strong:#1a1a1a;--fl-seen:#8a8378;--fl-track:#e6dece;--fl-ring:${RING('8a8378')};--fl-tick:${TICK('8a8378', 'ffffff')};--fl-tick-strong:${TICK('1a1a1a', 'ffffff')}`;
-const DARK = `--fl-head:#ece7df;--fl-text:#dcd6cc;--fl-dim:#a39d93;--fl-year:#c6a871;--fl-count:#c4bdb2;--fl-strong:#ece7df;--fl-seen:#857d72;--fl-track:#3a3630;--fl-ring:${RING('857d72')};--fl-tick:${TICK('857d72', '211f1c')};--fl-tick-strong:${TICK('ece7df', '211f1c')}`;
+const DARK = `--fl-head:#ece7df;--fl-text:#dcd6cc;--fl-dim:#a39d93;--fl-year:#c6a871;--fl-count:#c4bdb2;--fl-strong:#ece7df;--fl-seen:#857d72;--fl-track:#38342f;--fl-ring:${RING('857d72')};--fl-tick:${TICK('857d72', '211f1c')};--fl-tick-strong:${TICK('ece7df', '211f1c')}`;
 
 // RemNote draws a row in one of two ways: editable (the page has been touched) or a light read-only copy. In both, the
 // title is the first text item. A title in parts hides that text and draws the parts at four places around it.
@@ -80,17 +83,30 @@ ${DOC} [data-test="Queue Cards Due"]::before{content:"Study · "}
 `; // RemNote's own Due button waits under the count until the row is pointed at
 
 /** Rows that hold whole topics, in one line: PYQs, bar, count, times seen, last seen, priority. RemNote's own buttons
- * take the last three columns while the row is pointed at. */
+ * take the last three columns while the row is pointed at.
+ * The columns follow the width of the pane: PYQs, times and last seen go first, then the bar and the priority. */
 const FACTS_CSS = `
 --fl-hover:1;
-& ${TEXT}{padding-right:484px!important}
+& ${TEXT}{padding-right:500px!important}
 &::after{right:266px}
-${DOC}::before{right:338px;width:64px}
-& ${TEXT}::before{content:var(--fl-q,none);${COUNT};right:auto;left:calc(100% - 476px);font-weight:400;color:var(--fl-dim)}
+${DOC}::before{right:354px;width:64px}
+& ${TEXT}::before{content:var(--fl-q,none);${COUNT};right:auto;left:calc(100% - 492px);font-weight:400;color:var(--fl-dim)}
 & ${TEXT}::after{content:var(--fl-r);${COUNT};right:auto;left:calc(100% - 250px);font-weight:400;white-space:pre;tab-size:98px;color:var(--fl-dim)}
 &:not([data-rem-tags~="document"]) ${TEXT}::before,&:not([data-rem-tags~="document"]) ${TEXT}::after{top:15.5px}
 &:hover ${TEXT}::after{opacity:0}
-@media(max-width:1050px){& ${TEXT}{padding-right:270px!important}&::after{right:98px}${DOC}::before{right:172px}& ${TEXT}::before{display:none}& ${TEXT}::after{content:var(--fl-p1);left:calc(100% - 82px)}}
+@container fl-page (max-width:780px){
+& ${TEXT}{padding-right:286px!important}
+&::after{right:98px}
+${DOC}::before{right:188px}
+& ${TEXT}::before{display:none}
+& ${TEXT}::after{content:var(--fl-p1);left:calc(100% - 82px)}
+${DOC}:hover::before,${DOC}:hover::after{opacity:0}
+}
+@container fl-page (max-width:520px){
+& ${TEXT}{padding-right:96px!important}
+&::after{right:10px}
+${DOC}::before,& ${TEXT}::after{display:none}
+}
 `;
 
 // ↓ is hidden only where the answer sits below; "front → answer" on one line keeps its arrow
@@ -132,7 +148,8 @@ export function pageCss(index: BaseIndex, pageId: string, facts?: (id: string) =
 
   // One nested block per page, so no rule can reach another page and each id list is written once.
   const css = [
-    `${LIGHT};`,
+    `container:fl-page/inline-size;${LIGHT};`,
+    '#doc-title{color:var(--fl-head)}',
     `.rn-doc-header::after{content:${cssString(`${label(total)} seen${total.strong ? `, ${total.strong} strong` : ''}`)};--fl-s:${share(total.strong, total.n)};--fl-p:${share(total.seen, total.n)};display:block;margin:2px 0 20px;padding-bottom:16px;font-size:16px;line-height:24px;font-weight:600;color:var(--fl-count);border-radius:3px;background:${BAR} left bottom/100% 6px no-repeat}`,
     `.tree-node--children${attr('data-children-node-id', [pageId, ...groups])}{border-color:transparent!important}`,
   ];
@@ -170,6 +187,9 @@ export function pageCss(index: BaseIndex, pageId: string, facts?: (id: string) =
   if (split.length) css.push(`.rem${attr('data-rem-id', split)}:not([data-rem-tags~="answer-plan"]):not(:focus-within){${PARTS_CSS}}`);
   const title = parts(pageId);
   if (title) css.push(`#doc-title:not(:focus-within){${title}${PARTS_CSS}}`);
-  return `[data-document-id="${pageId}"]{\n${css.join('\n')}\n}\nbody.dark [data-document-id="${pageId}"]{${DARK}}`;
+  const at = `[data-document-id="${pageId}"]`;
+  // RemNote paints the whole pane, toolbar included, from this one colour
+  const paper = (colour: string) => `.rn-pane:has(${at}){--rn-clr-background-primary:${colour};background:${colour}}`;
+  return `${at}{\n${css.join('\n')}\n}\nbody.dark ${at}{${DARK}}\n${paper(PAPER.light)}\nbody.dark ${paper(PAPER.dark)}`;
 }
 

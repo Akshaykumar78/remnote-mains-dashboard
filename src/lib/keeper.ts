@@ -23,6 +23,8 @@ export const DASHBOARD = 'dashboard';
 export interface Head extends Total {
   due: boolean;
   day: string;
+  /** this base has the dashboard */
+  planner: boolean;
   facts?: Facts;
 }
 export type Heads = Record<string, Head>;
@@ -98,7 +100,7 @@ export async function startKeeper(plugin: RNPlugin, baseId: string): Promise<() 
     const next: Heads = {};
     for (const id of pages) {
       const t = at.total(id);
-      if (t.n && !at.questions.has(id)) next[id] = { ...t, due: t.seen < t.n || (now?.topics.some((x) => x.due > 0 && isUnder(at, x.id, id)) ?? false), day: now?.day ?? '', facts: facts?.get(id) };
+      if (t.n && !at.questions.has(id)) next[id] = { ...t, due: t.seen < t.n || (now?.topics.some((x) => x.due > 0 && isUnder(at, x.id, id)) ?? false), day: now?.day ?? '', planner, facts: facts?.get(id) };
     }
     if (stopped) return;
     if (css !== shown) {

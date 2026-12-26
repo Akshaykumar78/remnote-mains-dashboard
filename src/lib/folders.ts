@@ -12,6 +12,8 @@ export interface Facts extends Folder {
   last: string;
   /** null: its topics have different priorities */
   tier: Tier | null;
+  /** a priority was chosen here or inside, so there is something to reset */
+  chosen: boolean;
   /** a whole paper: too much to move with one click */
   paper: boolean;
 }
@@ -27,7 +29,7 @@ export function factsOf(index: BaseIndex, snap: Snapshot, saved: Saved): Map<str
       const pyqs = pyqsOf(t).length;
       if (!f) {
         const subject = at.id === t.subjectId && at.id !== t.id ? t.subjectId : undefined;
-        facts.set(at.id, { topics: [t.id], subject, pyqs, seen: t.seen, reviews: t.reviews, each: 0, last: t.last, tier, paper: at.id === t.paperId && at.id !== t.subjectId });
+        facts.set(at.id, { topics: [t.id], subject, pyqs, seen: t.seen, reviews: t.reviews, each: 0, last: t.last, tier, chosen: false, paper: at.id === t.paperId && at.id !== t.subjectId });
         continue;
       }
       f.topics.push(t.id);
@@ -39,7 +41,10 @@ export function factsOf(index: BaseIndex, snap: Snapshot, saved: Saved): Map<str
       if (f.tier !== tier) f.tier = null;
     }
   }
-  for (const f of facts.values()) f.each = f.seen ? +(f.reviews / f.seen).toFixed(1) : 0;
+  for (const f of facts.values()) {
+    f.each = f.seen ? +(f.reviews / f.seen).toFixed(1) : 0;
+    f.chosen = [f.subject, ...f.topics].some((id) => id && saved.tiers?.[id]);
+  }
   return facts;
 }
 

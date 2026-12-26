@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cssString, pageCss, splitTitle } from '../src/lib/look';
 import { buildIndex, type RawCard } from '../src/lib/model';
+import { STYLE } from '../src/view/style';
 import { rem, rev } from './base';
 
 const REMS = [
@@ -38,9 +39,37 @@ describe('a folder page', () => {
     expect(css.startsWith('[data-document-id="page"]{')).toBe(true);
     expect((css.match(/\{/g) ?? []).length).toBe((css.match(/\}/g) ?? []).length);
   });
+  it('has the same paper and bar colours as the dashboard, dark and light', () => {
+    const dashboard = (name: string) => [...STYLE.matchAll(new RegExp(`--${name}:(#\\w+)`, 'g'))].map((m) => m[1]);
+    const [light, dark] = dashboard('paper');
+    const pane = '.rn-pane:has([data-document-id="page"])';
+    expect(css).toContain(`\n${pane}{--rn-clr-background-primary:${light};background:${light}}`);
+    expect(css).toContain(`\nbody.dark ${pane}{--rn-clr-background-primary:${dark};background:${dark}}`);
+    expect([...css.matchAll(/--fl-track:(#\w+)/g)].map((m) => m[1])).toEqual(dashboard('track'));
+    expect(css).toContain('#doc-title{color:var(--fl-head)}');
+  });
   it('nothing for a page without cards or for a question', () => {
     expect(pageCss(index(), 'empty')).toBe('');
     expect(pageCss(index(), 'q1')).toBe('');
     expect(pageCss(index(), 'unknown')).toBe('');
+  });
+});
+
+describe('the columns of a topic row', () => {
+  const css = pageCss(index(), 'page', () => ({ pyqs: '3 PYQs', rest: ['', '', 'Must'] }));
+  const facts = css.slice(css.indexOf('padding-right:500px'), css.indexOf('--fl-n:'));
+  it('leave room for "208 of 353" beside the bar in every layout', () => {
+    const count = [...facts.matchAll(/&::after\{right:(\d+)px/g)].map((m) => +m[1]);
+    const bar = [...facts.matchAll(/::before\{right:(\d+)px/g)].map((m) => +m[1]);
+    expect(bar.length).toBeGreaterThanOrEqual(2);
+    bar.forEach((right, i) => expect(right - count[i]).toBeGreaterThanOrEqual(86)); // the text is 77 wide
+  });
+  it('follow the width of the pane, not of the window', () => {
+    expect(css).toContain('container:fl-page/inline-size');
+    expect(facts).toMatch(/@container fl-page \(max-width:\d+px\)/);
+    expect(css).not.toContain('@media');
+  });
+  it('make way for the Study button in a narrow pane', () => {
+    expect(facts.slice(facts.indexOf('@container'))).toMatch(/:hover::before,[^{]*:hover::after\{opacity:0\}/);
   });
 });

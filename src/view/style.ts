@@ -1,7 +1,9 @@
+import { PAPER } from '../lib/look';
+
 /** Low glare: one bright thing on the page, everything else steps down in brightness, never in colour alone. */
 export const STYLE = `
-.md{--paper:#faf6ef;--side:#f3ede1;--ink:#1a1a1a;--ink2:#4a4a4a;--ink3:#6b665e;--rule:#ddd3bd;--track:#e6dece;--seen:#8a8378;--strong:#1a1a1a;--mark:rgba(246,222,160,.6);--btn:#1a1a1a;--btnt:#faf6ef;--font:Charter,"Iowan Old Style",Georgia,serif;font:16px/1.45 var(--font);color:var(--ink)}
-.dark .md{--paper:#211f1c;--side:#1b1917;--ink:#ece7df;--ink2:#c4bdb2;--ink3:#a39d93;--rule:rgba(255,236,210,.13);--track:#38342f;--seen:#857d72;--strong:#ece7df;--mark:rgba(120,215,190,.17);--btn:#ddd6cb;--btnt:#211f1c;--font:"Atkinson Hyperlegible Next",Inter,system-ui,sans-serif}
+.md{--paper:${PAPER.light};--side:#f3ede1;--ink:#1a1a1a;--ink2:#4a4a4a;--ink3:#6b665e;--rule:#ddd3bd;--track:#e6dece;--seen:#8a8378;--strong:#1a1a1a;--mark:rgba(246,222,160,.6);--btn:#1a1a1a;--btnt:#faf6ef;--font:Charter,"Iowan Old Style",Georgia,serif;font:16px/1.45 var(--font);color:var(--ink)}
+.dark .md{--paper:${PAPER.dark};--side:#1b1917;--ink:#ece7df;--ink2:#c4bdb2;--ink3:#a39d93;--rule:rgba(255,236,210,.13);--track:#38342f;--seen:#857d72;--strong:#ece7df;--mark:rgba(120,215,190,.17);--btn:#ddd6cb;--btnt:#211f1c;--font:"Atkinson Hyperlegible Next",Inter,system-ui,sans-serif}
 .md *{box-sizing:border-box}
 .md button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left}
 .md button:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}
@@ -65,6 +67,7 @@ export const STYLE = `
 .md-head{display:flex;align-items:center;gap:18px;padding:0 0 16px}
 .md-head .go+.alt{margin-left:0}
 .md-head .facts{margin:0;flex:1;text-align:right;color:var(--ink3);font-size:15px}
+.md-head .reset{font-size:15px}
 .md .tier{display:grid;grid-template-columns:26px 54px 26px;align-items:center;text-align:center;font-size:15px;color:var(--ink2)}
 .md .tier button{width:26px;height:28px;text-align:center;color:var(--ink2);border-radius:5px;line-height:1}
 .md .tier button:hover:not(:disabled){background:var(--track);color:var(--ink)}
@@ -75,7 +78,10 @@ export const STYLE = `
 .md main{padding:20px 18px 30px}
 .md .focus,.md .three{grid-template-columns:minmax(0,1fr);gap:24px}
 .md h2{font-size:34px}
+}
+@media(max-width:520px){
+.md-head{flex-wrap:wrap;gap:8px 18px}
 .md-head .facts{display:none}
-.md-head .tier{margin-left:auto}
+.md-head .facts+*,.md-head .tier{margin-left:auto}
 }
 `;

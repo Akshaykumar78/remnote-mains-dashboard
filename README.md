@@ -21,7 +21,7 @@ A RemNote plugin for UPSC Mains flashcards. It plans each day up to the exam, sh
 - **Should**: seen, then revised once.
 - **Light**: seen once, and back only when weak.
 
-Topics are ordered by the marks their past questions carried. The arrows under a folder's title move that topic or subject up or down. If time runs short, Light goes to the end of the queue first, then Should, never Must.
+Topics are ordered by the marks their past questions carried. The arrows under a folder's title move that topic or subject up or down, and **Reset** brings back the default order. If time runs short, Light goes to the end of the queue first, then Should, never Must.
 
 ## Words
 

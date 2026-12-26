@@ -1,5 +1,5 @@
 /** The dashboard on one screen: a pure view of the numbers and the saved choices. Topics live on their folder pages. */
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PLAN, SIZES, type Size } from '../lib/config';
 import { addDays, ago, daysBetween, longDate, mondayOf } from '../lib/days';
 import type { Snapshot, Topic } from '../lib/model';
@@ -47,8 +47,38 @@ function List<T>({ items, row }: { items: T[]; row: (item: T) => ReactNode }) {
   );
 }
 
+/** A past question in four lines; when that cuts it off, a button shows the rest. */
+function Question({ pyq, topic }: { pyq: Pyq; topic: string }) {
+  const text = useRef<HTMLParagraphElement>(null);
+  const [whole, setWhole] = useState(false);
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const p = text.current;
+    if (!p) return;
+    const measure = () => setCut(p.scrollHeight > p.clientHeight + 1);
+    measure();
+    const seen = new ResizeObserver(measure); // the pane can change its width
+    seen.observe(p);
+    return () => seen.disconnect();
+  }, []);
+  return (
+    <>
+      <p ref={text} className={whole ? 'q whole' : 'q'}>
+        {pyq.q}
+      </p>
+      <p className="src">
+        {topic}, {pyq.y}, {pyq.m} marks
+        {(cut || whole) && (
+          <button className="alt" onClick={() => setWhole(!whole)}>
+            {whole ? 'Less' : 'Read all'}
+          </button>
+        )}
+      </p>
+    </>
+  );
+}
+
 export function Dashboard({ snap, saved, plan, act }: Props) {
-  const [whole, setWhole] = useState<number>();
   const byId = new Map(snap.topics.map((t) => [t.id, t]));
   const next = nextBlock(snap, plan);
   const lead = next && byId.get(next.id);
@@ -190,15 +220,7 @@ export function Dashboard({ snap, saved, plan, act }: Props) {
             <h3>Write one answer</h3>
             {write ? (
               <>
-                <p className={whole === write.pyq.i ? 'q whole' : 'q'}>{write.pyq.q}</p>
-                <p className="src">
-                  {write.topic.name}, {write.pyq.y}, {write.pyq.m} marks
-                  {write.pyq.q.length > 170 && (
-                    <button className="alt" onClick={() => setWhole(whole === write.pyq.i ? undefined : write.pyq.i)}>
-                      {whole === write.pyq.i ? 'Less' : 'Read all'}
-                    </button>
-                  )}
-                </p>
+                <Question key={write.pyq.i} pyq={write.pyq} topic={write.topic.name} />
                 <button className="go small" onClick={() => act.wrote(write.pyq)}>
                   I wrote it
                 </button>

@@ -14,7 +14,7 @@ function FolderHeadWidget() {
   const head = page ? heads?.[page] : undefined;
   if (!page || !head) return null;
   const { facts } = head;
-  const tier = async (to: Tier) => {
+  const tier = async (to?: Tier) => {
     const snap = await plugin.storage.getSession<Snapshot>(SNAP_KEY);
     if (!snap || !facts) return;
     const saved = (await plugin.storage.getSynced<Saved>(SAVED_KEY)) ?? {};
@@ -24,7 +24,7 @@ function FolderHeadWidget() {
     <FolderHead
       head={head}
       start={() => void plugin.window.setURL(reviewUrl({ id: page, n: 1, seen: 1, due: head.due ? 1 : 0 }))}
-      back={facts && (() => void plugin.window.openWidgetInPane(DASHBOARD))}
+      back={() => void plugin.window.openWidgetInPane(DASHBOARD)}
       tier={(to) => void tier(to)}
     />
   );

@@ -1,12 +1,13 @@
 import { render, unmountComponentAtNode } from 'react-dom';
 import { act as step } from 'react-dom/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setTier, settle } from '../src/lib/choices';
 import { columns, factsOf } from '../src/lib/folders';
 import { pageCss } from '../src/lib/look';
 import { buildIndex, snapshotOf } from '../src/lib/model';
-import { tierOf } from '../src/lib/plan';
+import { tierOf, type Saved } from '../src/lib/plan';
 import { FolderHead } from '../src/view/FolderHead';
+import { STYLE } from '../src/view/style';
 import { at, base, rev } from './base';
 
 const DAY = '2027-01-11';
@@ -35,6 +36,27 @@ describe('folders', () => {
     expect(all.tiers).toEqual({ 'GS-2/Polity': 'should' });
     expect(snap.topics.filter((t) => t.subject === 'Polity').every((t) => tierOf(t, all) === 'should')).toBe(true);
   });
+  it('a mixed folder moved by hand can go back to its own order', () => {
+    const g = base({ 'GS -1/Geography/Syllabus/Tides': 30, 'GS -1/Geography/Syllabus/Heat waves (2013 · 2020)': 30 });
+    const i = buildIndex(g.rems, g.cards);
+    const s = snapshotOf(i, at(DAY));
+    const folder = (saved: Saved) => factsOf(i, s, saved).get('GS -1/Geography/Syllabus')!;
+    const before = settle(s, {});
+    expect(folder(before)).toMatchObject({ tier: null, chosen: false });
+    const moved = setTier(s, before, folder(before), 'must');
+    expect(folder(moved)).toMatchObject({ tier: 'must', chosen: true });
+    const reset = setTier(s, moved, folder(moved));
+    expect(folder(reset)).toMatchObject({ tier: null, chosen: false });
+  });
+  it('a subject goes back too, with everything chosen inside it', () => {
+    const chosen = (saved: Saved) => factsOf(index, snap, saved).get('GS-2/Polity')!;
+    const one = setTier(snap, settle(snap, {}), factsOf(index, snap, {}).get('GS-2/Polity/Rights')!, 'light');
+    expect(chosen(one).chosen).toBe(true);
+    expect(setTier(snap, one, chosen(one)).tiers).toEqual({});
+    const all = setTier(snap, one, chosen(one), 'should');
+    expect(chosen(all).chosen).toBe(true);
+    expect(setTier(snap, all, chosen(all)).tiers).toEqual({});
+  });
   it('a row says PYQs, times seen, last seen and priority', () => {
     const f = factsOf(index, snap, {});
     const row = (id: string) => f.get(id) && columns(f.get(id)!, snap.day);
@@ -51,20 +73,46 @@ describe('folders', () => {
     expect((css.match(/\{/g) ?? []).length).toBe((css.match(/\}/g) ?? []).length);
     expect(pageCss(i, 'GS-2-Polity')).not.toContain('--fl-r:"');
   });
-  it('the line under a title starts, goes back and moves the priority; a whole paper has no arrows', () => {
-    const host = document.body.appendChild(document.createElement('div'));
-    const f = factsOf(index, snap, {});
+  describe('the line under a title', () => {
+    let host: HTMLElement;
+    beforeEach(() => void (host = document.body.appendChild(document.createElement('div'))));
+    afterEach(() => {
+      unmountComponentAtNode(host);
+      host.remove();
+    });
     const start = vi.fn(), back = vi.fn(), tier = vi.fn();
-    const show = (id: string) => step(() => void render(<FolderHead head={{ ...index.total(id), due: true, day: DAY, facts: f.get(id) }} start={start} back={back} tier={tier} />, host));
-    const press = (name: string) => step(() => void [...host.querySelectorAll('button')].find((x) => (x.getAttribute('aria-label') ?? x.textContent) === name)?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
-    show('GS-2/Polity');
-    expect(host.textContent).toContain('seen 1.3× · last seen yesterday · 1 weak');
-    ['Start', 'Dashboard', 'Move to Should'].forEach(press);
-    expect([start, back].map((x) => x.mock.calls.length)).toEqual([1, 1]);
-    expect(tier).toHaveBeenCalledWith('should');
-    show('GS-2');
-    expect(host.querySelector('.tier')).toBeNull();
-    unmountComponentAtNode(host);
-    host.remove();
+    const show = (id: string, saved: Saved = {}, planner = true) =>
+      step(() => void render(<FolderHead head={{ ...index.total(id), due: true, day: DAY, planner, facts: factsOf(index, snap, saved).get(id) }} start={start} back={back} tier={tier} />, host));
+    const button = (name: string) => [...host.querySelectorAll('button')].find((x) => (x.getAttribute('aria-label') ?? x.textContent) === name);
+    const press = (name: string) => step(() => void button(name)?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+
+    it('starts, goes back and moves the priority; a whole paper has no arrows', () => {
+      show('GS-2/Polity');
+      expect(host.textContent).toContain('seen 1.3× · last seen yesterday · 1 weak');
+      ['Start', 'Dashboard', 'Move to Should'].forEach(press);
+      expect([start, back].map((x) => x.mock.calls.length)).toEqual([1, 1]);
+      expect(tier).toHaveBeenCalledWith('should');
+      show('GS-2');
+      expect(host.querySelector('.tier')).toBeNull();
+    });
+    it('leads back to the dashboard from a page inside a topic too', () => {
+      show('a heading in a topic');
+      expect(button('Dashboard')).toBeDefined();
+      show('a heading in a topic', {}, false);
+      expect(button('Dashboard')).toBeUndefined();
+    });
+    it('offers Reset only after a priority was chosen here', () => {
+      show('GS-2/Polity');
+      expect(button('Reset')).toBeUndefined();
+      show('GS-2/Polity', { tiers: { 'GS-2/Polity/Rights': 'light' } });
+      press('Reset');
+      expect(tier).toHaveBeenLastCalledWith();
+      show('GS-2', { tiers: { 'GS-2/Polity/Rights': 'light' } });
+      expect(button('Reset')).toBeUndefined();
+    });
+    it('keeps its facts at the normal page width', () => {
+      const [, width] = /@media\(max-width:(\d+)px\)\{[^@]*\.md-head \.facts\{display:none\}/.exec(STYLE)!;
+      expect(+width).toBeLessThanOrEqual(520); // RemNote's page is about 750 wide
+    });
   });
 });

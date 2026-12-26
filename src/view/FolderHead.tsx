@@ -8,8 +8,9 @@ import { STYLE } from './style';
 interface Props {
   head: Head;
   start: () => void;
-  back?: () => void;
-  tier: (tier: Tier) => void;
+  back: () => void;
+  /** no tier: back to the default order */
+  tier: (tier?: Tier) => void;
 }
 
 export function FolderHead({ head, start, back, tier }: Props) {
@@ -29,12 +30,18 @@ export function FolderHead({ head, start, back, tier }: Props) {
       <button className="go small" onClick={start}>
         Start
       </button>
-      {back && (
+      {head.planner && (
         <button className="alt" onClick={back}>
           Dashboard
         </button>
       )}
       <span className="facts">{facts.join(' · ')}</span>
+      {/* left of the arrows, so they stay under the pointer when it appears */}
+      {f?.chosen && !f.paper && (
+        <button className="alt reset" title="Back to the default order" onClick={() => tier()}>
+          Reset
+        </button>
+      )}
       {f && !f.paper && (
         <span className="tier" role="group" aria-label="Priority">
           {move(up, '↑')}

@@ -68,6 +68,26 @@ describe('the dashboard', () => {
     click('I wrote it');
     expect(act.wrote).toHaveBeenCalledTimes(1);
   });
+  describe('a long question', () => {
+    const s = snap(DAY, { 'GS-2/Polity/Preamble': 1, 'GS-2/Polity/Rights': 5 }, { 'Preamble-0': { h: [rev('2027-01-10')], next: '2027-02-01' } });
+    const tall = (px: number) => vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(px);
+    beforeEach(() => void vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(99));
+    afterEach(() => vi.restoreAllMocks());
+    const names = () => [...host.querySelectorAll('.write button')].map((b) => b.textContent?.trim());
+    it('can be read to the end whenever it is cut off, whatever its length', () => {
+      tall(124);
+      show(s);
+      click('Read all');
+      expect(host.querySelector('.q')?.className).toBe('q whole');
+      click('Less');
+      expect(host.querySelector('.q')?.className).toBe('q');
+    });
+    it('has no such button when all of it is on screen', () => {
+      tall(99);
+      show(s);
+      expect(names()).not.toContain('Read all');
+    });
+  });
   it('an empty base does not break it', () => {
     show(snap(DAY, {}));
     expect(text()).toContain('No cards yet');

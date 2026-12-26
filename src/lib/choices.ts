@@ -13,18 +13,22 @@ export const setSize = (snap: Snapshot, saved: Saved, size: Size): Saved => ({ .
 export function setSwap(snap: Snapshot, saved: Saved, id: string): Saved {
   return saved.plan ? { ...saved, plan: swap(snap, saved, saved.plan, id) } : saved;
 }
-/** A subject keeps one choice for everything in it, also for topics added later; any other folder sets its topics. */
+/** A subject keeps one choice for everything in it, also for topics added later; any other folder sets its topics.
+ * Without a tier, whatever was chosen here is forgotten and the default order is back. */
 export interface Folder {
   topics: string[];
   subject?: string;
 }
-export function setTier(snap: Snapshot, saved: Saved, folder: Folder, tier: Tier): Saved {
+export function setTier(snap: Snapshot, saved: Saved, folder: Folder, tier?: Tier): Saved {
   const tiers = { ...saved.tiers };
   for (const id of folder.topics) {
-    if (folder.subject) delete tiers[id];
-    else tiers[id] = tier;
+    if (tier && !folder.subject) tiers[id] = tier;
+    else delete tiers[id];
   }
-  if (folder.subject) tiers[folder.subject] = tier;
+  if (folder.subject) {
+    if (tier) tiers[folder.subject] = tier;
+    else delete tiers[folder.subject];
+  }
   const next = { ...saved, tiers };
   return { ...next, plan: planToday(snap, next, undefined, true) };
 }

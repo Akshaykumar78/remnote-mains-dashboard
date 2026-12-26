@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RNPlugin } from '@remnote/plugin-sdk';
-import { MAINS_FINAL } from '../src/lib/config';
+import { LOOK_KBS, MAINS_FINAL } from '../src/lib/config';
 import { settle } from '../src/lib/choices';
 import { DASHBOARD, HEAD_KEY, openBase, RUN_KEY, SAVED_KEY, SNAP_KEY, startKeeper, type Heads } from '../src/lib/keeper';
 import type { RawCard, Snapshot } from '../src/lib/model';
@@ -72,6 +72,16 @@ describe('the background part', () => {
     stop();
     expect(f.listeners.size).toBe(0);
     expect(f.raw.app.registerCSS).toHaveBeenLastCalledWith('mains-folder-look', '');
+  });
+
+  it('says on every page whether there is a dashboard to go back to', async () => {
+    for (const [kb, planner] of [[MAINS_FINAL, true], [LOOK_KBS[0], false]] as const) {
+      const f = fake(`/w/${kb}/home`);
+      const stop = await startKeeper(f.plugin, kb);
+      await vi.advanceTimersByTimeAsync(500);
+      expect((f.session.get(HEAD_KEY) as Heads)['GS-2/Polity'].planner).toBe(planner);
+      stop();
+    }
   });
 
   it('moves on to the next topic when a share is done, then back to the dashboard', async () => {
