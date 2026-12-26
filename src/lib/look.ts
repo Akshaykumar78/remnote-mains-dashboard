@@ -28,7 +28,7 @@ export function splitTitle(text: string, topic?: string | null): Piece[] | null 
 }
 
 export function cssString(s: string): string {
-  return `"${s.replace(/["\\]/g, '\\$&').replace(/[\n\r\f]/g, '\\a ').replace(/</g, '\\3c ')}"`;
+  return `"${s.replace(/["\\]/g, '\\$&').replace(/[\n\r\f]/g, '\\a ').replace(/\t/g, '\\9 ').replace(/</g, '\\3c ')}"`;
 }
 
 const TICK = (fill: string, mark: string) =>
@@ -75,9 +75,23 @@ ${DOC} ${TEXT}{font-size:var(--fl-size,19px);padding-right:196px}
 ${DOC}::before{content:"";position:absolute;right:98px;top:calc(50% - 2.5px);width:76px;height:5px;border-radius:3px;background:${BAR};pointer-events:none}
 ${DOC} .rn-study-deck-btn{opacity:0}
 ${DOC}:hover .rn-study-deck-btn{opacity:1}
-${DOC}:hover::before,${DOC}:hover::after{opacity:0}
+${DOC}:hover::before,${DOC}:hover::after{opacity:var(--fl-hover,0)}
 ${DOC} [data-test="Queue Cards Due"]::before{content:"Study · "}
 `; // RemNote's own Due button waits under the count until the row is pointed at
+
+/** Rows that hold whole topics, in one line: PYQs, bar, count, times seen, last seen, priority. RemNote's own buttons
+ * take the last three columns while the row is pointed at. */
+const FACTS_CSS = `
+--fl-hover:1;
+& ${TEXT}{padding-right:484px!important}
+&::after{right:266px}
+${DOC}::before{right:338px;width:64px}
+& ${TEXT}::before{content:var(--fl-q,none);${COUNT};right:auto;left:calc(100% - 476px);font-weight:400;color:var(--fl-dim)}
+& ${TEXT}::after{content:var(--fl-r);${COUNT};right:auto;left:calc(100% - 250px);font-weight:400;white-space:pre;tab-size:98px;color:var(--fl-dim)}
+&:not([data-rem-tags~="document"]) ${TEXT}::before,&:not([data-rem-tags~="document"]) ${TEXT}::after{top:15.5px}
+&:hover ${TEXT}::after{opacity:0}
+@media(max-width:1050px){& ${TEXT}{padding-right:270px!important}&::after{right:98px}${DOC}::before{right:172px}& ${TEXT}::before{display:none}& ${TEXT}::after{content:var(--fl-p1);left:calc(100% - 82px)}}
+`;
 
 // ↓ is hidden only where the answer sits below; "front → answer" on one line keeps its arrow
 const QUESTION_CSS = `
@@ -97,7 +111,7 @@ ${PLACES.map((at, i) => `& :is(${at.replace(/::(before|after)/g, '')})::${/::(\w
 `;
 
 /** The whole look of one open page, every rule tied to that page. '' when there is nothing to show. */
-export function pageCss(index: BaseIndex, pageId: string): string {
+export function pageCss(index: BaseIndex, pageId: string, facts?: (id: string) => { pyqs: string; rest: string[] } | undefined): string {
   const total = index.total(pageId);
   if (!total.n || index.questions.has(pageId)) return '';
   const groups: string[] = [];
@@ -125,6 +139,9 @@ export function pageCss(index: BaseIndex, pageId: string): string {
   if (groups.length) css.push(`.rem${attr('data-rem-id', groups)}{${GROUP_CSS}}`);
   if (questions.length) css.push(`.rem${attr('data-rem-id', questions)}:not([data-rem-tags~="answer-plan"]){${QUESTION_CSS}}`);
 
+  const known = facts ? groups.filter((id) => facts(id)) : [];
+  if (known.length) css.push(`.rem${attr('data-rem-id', known)}{${FACTS_CSS}}`);
+
   const name = (id: string) => index.rems.get(id)?.text?.replace(CLUSTER_ENDING, '').trim();
   const split: string[] = [];
   const parts = (id: string, topicId?: string | null) => {
@@ -134,11 +151,17 @@ export function pageCss(index: BaseIndex, pageId: string): string {
     split.push(id);
     return pieces.map((p, i) => `--fl-t${i}:${cssString(p.t)};--fl-c${i}:${COLOUR[p.c]};${p.c === 'year' ? `--fl-w${i}:400;` : ''}`).join('');
   };
+  const extra = (id: string) => {
+    const f = facts?.(id);
+    if (!f) return '';
+    // a tab moves to the next column
+    return `${f.pyqs ? `--fl-q:${cssString(f.pyqs)};` : ''}--fl-r:${cssString(f.rest.join('\t'))};--fl-p1:${cssString(f.rest[f.rest.length - 1])};`;
+  };
   const row = (id: string, vars: string) => vars && css.push(`.rem[data-rem-id="${id}"]{${vars}}`);
   for (const id of groups) {
     // a document named like the page it sits on says nothing new
     const quiet = name(id) && name(id) === name(pageId) ? '--fl-size:16px;--fl-weight:500;--fl-ink:var(--fl-count);' : '';
-    row(id, `--fl-n:${cssString(label(index.total(id)))};--fl-s:${share(index.total(id).strong, index.total(id).n)};--fl-p:${share(index.total(id).seen, index.total(id).n)};${quiet}${parts(id)}`);
+    row(id, `--fl-n:${cssString(label(index.total(id)))};--fl-s:${share(index.total(id).strong, index.total(id).n)};--fl-p:${share(index.total(id).seen, index.total(id).n)};${quiet}${extra(id)}${parts(id)}`);
   }
   for (const id of questions) {
     const q = index.questions.get(id);

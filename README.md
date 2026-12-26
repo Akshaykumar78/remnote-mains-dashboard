@@ -10,13 +10,18 @@ A RemNote plugin for UPSC Mains flashcards. It plans each day up to the exam, sh
 - A missed day adds nothing to the next one. After four days away, the first day back is half a day.
 - No new cards in the last ten days, only Must topics and weak cards.
 
+## The pages
+
+- **Dashboard**: today, weak portions, one answer to write, cards seen, the way to the exam and the last eight weeks, on one screen.
+- **Folder pages**: for every subject and topic, its past questions, cards seen, times seen, last seen and priority.
+
 ## Priorities
 
 - **Must**: revised until strong.
 - **Should**: seen, then revised once.
 - **Light**: seen once, and back only when weak.
 
-Topics are ordered by the marks their past questions carried. The arrows move a topic or a whole subject up or down. If time runs short, Light goes to the end of the queue first, then Should, never Must.
+Topics are ordered by the marks their past questions carried. The arrows under a folder's title move that topic or subject up or down. If time runs short, Light goes to the end of the queue first, then Should, never Must.
 
 ## Words
 

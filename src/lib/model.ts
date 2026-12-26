@@ -164,6 +164,8 @@ export interface Topic {
   /** the subject's folder */
   subjectId: string;
   paper: string;
+  /** the paper's folder */
+  paperId: string;
   /** years named in its heading and its questions */
   years: number[];
   n: number;
@@ -214,11 +216,12 @@ export function topicsOf(index: BaseIndex, today: string): Topic[] {
     walk(id, true);
     return found;
   };
+  let paperId = '';
   const add = (id: string, subjectId: string, subject: string, paper: string, onlyDirect: boolean) => {
     const ids = under(id, onlyDirect);
     if (!ids.length) return;
     const t: Topic = {
-      id, name: tidy(rems.get(id)?.text) || 'Untitled', subject, subjectId, paper, years: [],
+      id, name: tidy(rems.get(id)?.text) || 'Untitled', subject, subjectId, paper, paperId, years: [],
       n: ids.length, seen: 0, strong: 0, weak: 0, reviews: 0, due: 0, weakDue: 0, secondDue: 0, growDue: 0, today: 0, last: '',
     };
     const years = new Set(yearsIn(rems.get(id)?.text));
@@ -257,6 +260,7 @@ export function topicsOf(index: BaseIndex, today: string): Topic[] {
     if ((root.parent && rems.has(root.parent)) || !isGroup(root.id)) continue;
     const name = tidy(root.text);
     const paper = paperOf(root.text ?? '');
+    paperId = root.id;
     const single = !/GS\s*-?\s*[1-4]/i.test(root.text ?? '') && subjectOf(name); // Ethics is a paper and a subject at once
     if (single) split(root.id, root.id, single.name, single.paper, true, seen);
     else {

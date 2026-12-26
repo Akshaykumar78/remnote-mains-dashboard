@@ -5,6 +5,7 @@
 import { AppEvents, type RNPlugin } from '@remnote/plugin-sdk';
 import { LOOK_KBS, MAINS_FINAL } from './config';
 import { dayOf } from './days';
+import { columns, factsOf, type Facts } from './folders';
 import { pageCss } from './look';
 import { buildIndex, snapshotOf, tidy, type BaseIndex, type LookRem, type RawCard, type Snapshot, type Total } from './model';
 import { openIn, planToday, planned, reviewUrl, type Block, type DayPlan, type Saved } from './plan';
@@ -18,7 +19,13 @@ export const OPENED_KEY = 'opened';
 export const SAVED_KEY = 'planner';
 export const DASHBOARD = 'dashboard';
 
-export type Heads = Record<string, Total & { due: boolean }>;
+/** What the line under a folder's title shows. */
+export interface Head extends Total {
+  due: boolean;
+  day: string;
+  facts?: Facts;
+}
+export type Heads = Record<string, Head>;
 
 const CSS_ID = 'mains-folder-look';
 /** Cards pushed from outside RemNote show up on the next page change after this long. */
@@ -81,20 +88,26 @@ export async function startKeeper(plugin: RNPlugin, baseId: string): Promise<() 
     if (!index || stopped) return;
     const at = index;
     const pages = [...new Set(await plugin.window.getOpenPaneRemIds())].filter(Boolean);
-    const css = pages.map((id) => pageCss(at, id)).filter(Boolean).join('\n');
-    const now: Heads = {};
+    const now = snap;
+    const facts = planner && now ? factsOf(at, now, (await plugin.storage.getSynced<Saved>(SAVED_KEY)) ?? {}) : undefined;
+    const row = (id: string) => {
+      const f = facts?.get(id);
+      return f && now && columns(f, now.day);
+    };
+    const css = pages.map((id) => pageCss(at, id, row)).filter(Boolean).join('\n');
+    const next: Heads = {};
     for (const id of pages) {
       const t = at.total(id);
-      if (t.n && !at.questions.has(id)) now[id] = { ...t, due: t.seen < t.n || (snap?.topics.some((x) => x.due > 0 && isUnder(at, x.id, id)) ?? false) };
+      if (t.n && !at.questions.has(id)) next[id] = { ...t, due: t.seen < t.n || (now?.topics.some((x) => x.due > 0 && isUnder(at, x.id, id)) ?? false), day: now?.day ?? '', facts: facts?.get(id) };
     }
     if (stopped) return;
     if (css !== shown) {
       await plugin.app.registerCSS(CSS_ID, css);
       shown = css;
     }
-    const text = JSON.stringify(now);
+    const text = JSON.stringify(next);
     if (text !== heads) {
-      await plugin.storage.setSession(HEAD_KEY, now);
+      await plugin.storage.setSession(HEAD_KEY, next);
       heads = text;
     }
   };
@@ -212,6 +225,9 @@ export async function startKeeper(plugin: RNPlugin, baseId: string): Promise<() 
     [AppEvents.EditorTextEdited, edited],
   ];
   for (const [e, f] of events) plugin.event.addListener(e, undefined, f);
+  // a priority changed on a folder page or a plan changed on another computer
+  const chosen = () => run(draw);
+  plugin.event.addListener(AppEvents.StorageSyncedChange, SAVED_KEY, chosen);
   arrive();
   // the dashboard may stay open overnight: a new day needs a new plan
   const clock = setInterval(() => snap && snap.day !== dayOf(Date.now()) && arrive(), 5 * 60_000);
@@ -221,6 +237,7 @@ export async function startKeeper(plugin: RNPlugin, baseId: string): Promise<() 
     arrive.cancel();
     edited.cancel();
     for (const [e, f] of events) plugin.event.removeListener(e, undefined, f);
+    plugin.event.removeListener(AppEvents.StorageSyncedChange, SAVED_KEY, chosen);
     void plugin.app.registerCSS(CSS_ID, '');
   };
 }

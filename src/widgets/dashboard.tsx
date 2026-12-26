@@ -1,7 +1,7 @@
 /** The dashboard's window: joins the view to RemNote's storage and navigation. */
 import { renderWidget, usePlugin, useTrackerPlugin } from '@remnote/plugin-sdk';
 import { useEffect, useRef, useState } from 'react';
-import { setPassed, setSize, setSwap, setTier, settle, setWritten } from '../lib/choices';
+import { setPassed, setSize, setSwap, settle, setWritten } from '../lib/choices';
 import { RUN_KEY, SAVED_KEY, SNAP_KEY } from '../lib/keeper';
 import type { Snapshot } from '../lib/model';
 import { reviewUrl, type Saved } from '../lib/plan';
@@ -58,7 +58,6 @@ function DashboardWidget() {
     },
     size: (size) => save(setSize(snap, now(), size)),
     swap: (id) => save(setSwap(snap, now(), id)),
-    tier: (ids, tier) => save(setTier(snap, now(), ids, tier)),
     wrote: (pyq) => save(setWritten(snap, now(), pyq)),
     pass: (pyq) => save(setPassed(now(), pyq)),
   };

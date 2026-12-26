@@ -23,3 +23,9 @@ export const longDate = (day: string, year = false): string => {
   const [y, m, d] = day.split('-').map(Number);
   return `${d} ${MONTHS[m - 1]}${year ? ` ${y}` : ''}`;
 };
+/** '' when never */
+export const ago = (day: string, today: string): string => {
+  if (!day) return '';
+  const n = daysBetween(day, today);
+  return n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`;
+};

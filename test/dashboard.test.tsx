@@ -13,7 +13,7 @@ let host: HTMLElement;
 let act: Record<keyof Actions, ReturnType<typeof vi.fn>>;
 beforeEach(() => {
   host = document.body.appendChild(document.createElement('div'));
-  act = { start: vi.fn(), review: vi.fn(), open: vi.fn(), size: vi.fn(), swap: vi.fn(), tier: vi.fn(), wrote: vi.fn(), pass: vi.fn() };
+  act = { start: vi.fn(), review: vi.fn(), open: vi.fn(), size: vi.fn(), swap: vi.fn(), wrote: vi.fn(), pass: vi.fn() };
 });
 afterEach(() => {
   unmountComponentAtNode(host);
@@ -50,10 +50,10 @@ describe('the dashboard', () => {
     expect(act.swap).toHaveBeenCalledWith(topic(s, 'Judiciary').id);
     click('Start Tides');
     expect(act.review).toHaveBeenCalledWith(topic(s, 'Tides'));
-    const papers = [...host.querySelectorAll<HTMLButtonElement>('.papers .row')];
-    step(() => void papers.find((b) => b.textContent?.startsWith('GS 2'))?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
-    click('Move Polity down to Should');
-    expect(act.tier).toHaveBeenCalledWith({ subject: { id: 'GS-2/Polity', topics: [topic(s, 'Federalism').id, topic(s, 'Judiciary').id] } }, 'should');
+    click('Tides');
+    expect(act.open).toHaveBeenLastCalledWith(topic(s, 'Tides').id);
+    step(() => void [...host.querySelectorAll('.papers .row')].find((x) => x.textContent?.startsWith('GS 2'))?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(act.open).toHaveBeenLastCalledWith('GS-2');
   });
   it('shows a finished day without a backlog', () => {
     const s = snap(DAY, { 'GS-2/Polity/Rights': 2 }, { 'Rights-0': { h: [rev(DAY)], next: '2027-02-01' }, 'Rights-1': { h: [rev(DAY)], next: '2027-02-01' } });
@@ -65,7 +65,7 @@ describe('the dashboard', () => {
     const s = snap(DAY, { 'GS-2/Polity/Preamble': 1, 'GS-2/Polity/Rights': 5 }, { 'Preamble-0': { h: [rev('2027-01-10')], next: '2027-02-01' } });
     show(s);
     expect(text()).toContain('Write one answer');
-    click('Done, I wrote it');
+    click('I wrote it');
     expect(act.wrote).toHaveBeenCalledTimes(1);
   });
   it('an empty base does not break it', () => {
@@ -74,13 +74,28 @@ describe('the dashboard', () => {
   });
 });
 
+describe('one screen', () => {
+  it('long lists stay inside their column', () => {
+    const spec = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`GS-2/Polity/Topic ${i}`, 4]));
+    show(snap(DAY, spec));
+    expect(host.querySelectorAll('.today .rows .row')).toHaveLength(5);
+    click('8 more');
+    expect(host.querySelector('.today .rows')?.className).toBe('rows all');
+    expect(host.querySelectorAll('.today .rows .row')).toHaveLength(13);
+  });
+  it('has no topic table', () => {
+    show(snap(DAY, SPEC));
+    expect(text()).not.toMatch(/Priority|topics$/);
+  });
+});
+
 describe('choices', () => {
   it('a new priority changes today at once and keeps what was done', () => {
     const s = snap(DAY, SPEC);
     const saved = settle(s, {});
-    const up = setTier(s, saved, { subject: { id: 'GS -1/Geography', topics: ['GS -1/Geography/Tides'] } }, 'must');
+    const up = setTier(s, saved, { subject: 'GS -1/Geography', topics: ['GS -1/Geography/Tides'] }, 'must');
     expect(tierOf(topic(s, 'Tides'), up)).toBe('must');
-    const down = setTier(s, up, { subject: { id: 'GS-2/Polity', topics: [] } }, 'light');
+    const down = setTier(s, up, { subject: 'GS-2/Polity', topics: [] }, 'light');
     expect(down.plan?.blocks[0].id).toBe('GS -1/Geography/Tides');
   });
   it('settling twice changes nothing', () => {
