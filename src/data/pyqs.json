@@ -720,6 +720,14 @@
 "q": "Flooding in urban areas is an emerging climate-induced disaster. Discuss the causes of this disaster. Mention the features of two such major floods in the last two decades in India. Describe the policies and frameworks in India that aim at tackling such floods."
 },
 {
+"i": 940,
+"y": 2020,
+"m": 15,
+"t": "N8mAqvmwqjK7XTQNA",
+"k": "Disaster Management / Urban disasters",
+"q": "Account for the huge flooding of million cities in India including the smart ones like Hyderabad and Pune. Suggest lasting remedial measures."
+},
+{
 "i": 1289,
 "y": 2016,
 "m": 12,
@@ -748,7 +756,7 @@
 "y": 2018,
 "m": 10,
 "t": "YDgSIZXRBklC1Vh1L",
-"k": "Energy, water, farming and industry / Farm policy",
+"k": "Agriculture / Farm policy",
 "q": "Sikkim is the first 'Organic State' in India. What are the ecological and economical benefits of Organic State?"
 },
 {
@@ -756,7 +764,7 @@
 "y": 2013,
 "m": 5,
 "t": "RQ59Go5t6OPMReZr9",
-"k": "Energy, water, farming and industry / Hydropower",
+"k": "Environment / Hydropower",
 "q": "What do you understand by run of the river hydroelectricity project? How is it different from any other hydroelectricity project?"
 },
 {
@@ -764,7 +772,7 @@
 "y": 2023,
 "m": 10,
 "t": "3h7NfBxuzlgJ3iXwU",
-"k": "Energy, water, farming and industry / Mining and industrial policy",
+"k": "Environment / Mining and industrial policy",
 "q": "Faster economic growth requires increased share of the manufacturing sector in GDP, particularly of MSMEs. Comment on the present policies of the Government in this regard."
 },
 {
@@ -772,7 +780,7 @@
 "y": 2017,
 "m": 15,
 "t": "3h7NfBxuzlgJ3iXwU",
-"k": "Energy, water, farming and industry / Mining and industrial policy",
+"k": "Environment / Mining and industrial policy",
 "q": "Industrial growth rate has lagged behind in the overall growth of Gross-Domestic-Product(GDP) in the post-reform period. Give reasons. How far the recent changes in Industrial Policy are capable of increasing the industrial growth rate?"
 },
 {
@@ -780,7 +788,7 @@
 "y": 2017,
 "m": 10,
 "t": "3h7NfBxuzlgJ3iXwU",
-"k": "Energy, water, farming and industry / Mining and industrial policy",
+"k": "Environment / Mining and industrial policy",
 "q": "Account for the failure of the manufacturing sector in achieving the goal of labour-intensive exports. Suggest measures for more labour intensive rather capital-intensive export."
 },
 {
@@ -788,7 +796,7 @@
 "y": 2013,
 "m": 10,
 "t": "kK9Mza5AKduUPCbqD",
-"k": "Energy, water, farming and industry / Nuclear energy",
+"k": "Environment / Nuclear energy",
 "q": "With growing scarcity of fossil fuels, the atomic energy is gaining more and more significance in India. Discuss the availability of raw material required for the generation of atomic energy in India and in the world."
 },
 {
@@ -796,7 +804,7 @@
 "y": 2026,
 "m": 15,
 "t": "CxIGoK0bW8Z1kiNWh",
-"k": "Energy, water, farming and industry / Oil security",
+"k": "Environment / Oil security",
 "q": "Explain the key challenges for India's energy security. What measures do you suggest for ensuring energy security along with economic growth and sustainability?"
 },
 {
@@ -804,7 +812,7 @@
 "y": 2022,
 "m": 15,
 "t": "8d09GZnnvEDlHrDuZ",
-"k": "Energy, water, farming and industry / Shift to renewables",
+"k": "Environment / Shift to renewables",
 "q": "Do you think India will meet 50 percent of its energy needs from renewable energy by 2030? Justify your answer. How will the shift of subsidies from fossil fuels to renewables help achieve the above objective? Explain."
 },
 {
@@ -812,7 +820,7 @@
 "y": 2021,
 "m": 10,
 "t": "8d09GZnnvEDlHrDuZ",
-"k": "Energy, water, farming and industry / Shift to renewables",
+"k": "Environment / Shift to renewables",
 "q": "Explain the purpose of the Green Grid Initiative launched at world leaders Summit of the COP 26 UN Climate Change Conference in Glassgow in November, 2021. When was this idea first floated in the International Solar Alliance (ISA)?"
 },
 {
@@ -820,7 +828,7 @@
 "y": 2018,
 "m": 10,
 "t": "8d09GZnnvEDlHrDuZ",
-"k": "Energy, water, farming and industry / Shift to renewables",
+"k": "Environment / Shift to renewables",
 "q": "Access to affordable, reliable, sustainable and modern energy is the sine qua non to achieve Sustainable Development Goals (SDGs). Comment on the progress made in India in this regard."
 },
 {
@@ -828,7 +836,7 @@
 "y": 2020,
 "m": 15,
 "t": "k5GnSm239lmMH7zEG",
-"k": "Energy, water, farming and industry / Solar energy",
+"k": "Environment / Solar energy",
 "q": "Describe the benefits of deriving electric energy from sunlight in contrast to the conventional energy generation. What are the initiatives offered by our Government for this purpose?"
 },
 {
@@ -836,7 +844,7 @@
 "y": 2015,
 "m": 12,
 "t": "k5GnSm239lmMH7zEG",
-"k": "Energy, water, farming and industry / Solar energy",
+"k": "Environment / Solar energy",
 "q": "To what factors can the recent dramatic fall in equipment costs and tariff of solar energy be attributed? What implications does the trend have for the thermal power producers and the related industry?"
 },
 {
@@ -844,7 +852,7 @@
 "y": 2013,
 "m": 10,
 "t": "k5GnSm239lmMH7zEG",
-"k": "Energy, water, farming and industry / Solar energy",
+"k": "Environment / Solar energy",
 "q": "Write a note on India's green energy corridor to alleviate the problems of conventional energy."
 },
 {
@@ -852,7 +860,7 @@
 "y": 2025,
 "m": 10,
 "t": "YfewGWjFCf5AKk0Hp",
-"k": "Energy, water, farming and industry / Water pollution and seawater intrusion",
+"k": "Environment / Water pollution and seawater intrusion",
 "q": "Seawater intrusion in the coastal aquifers is a major concern in India. What are the causes of seawater intrusion and the remedial measures to combat this hazard?"
 },
 {
@@ -860,7 +868,7 @@
 "y": 2024,
 "m": 10,
 "t": "YfewGWjFCf5AKk0Hp",
-"k": "Energy, water, farming and industry / Water pollution and seawater intrusion",
+"k": "Environment / Water pollution and seawater intrusion",
 "q": "Industrial pollution of river water is a significant environmental issue in India. Discuss the various mitigation measures to deal with this problem and also the government's initiatives in this regard."
 },
 {
@@ -868,32 +876,152 @@
 "y": 2023,
 "m": 10,
 "t": "YfewGWjFCf5AKk0Hp",
-"k": "Energy, water, farming and industry / Water pollution and seawater intrusion",
+"k": "Environment / Water pollution and seawater intrusion",
 "q": "What is oil pollution? What are its impacts on the marine ecosystem? In what way is oil pollution particularly harmful for a country like India?"
+},
+{
+"i": 1253,
+"y": 2022,
+"m": 10,
+"t": "zjxRp292Cmg4oNJb3",
+"k": "Environment / Air",
+"q": "Discuss in detail the photochemical smog emphasizing its formation, effects and mitigation. Explain the 1999 Gothenburg Protocol."
+},
+{
+"i": 1255,
+"y": 2021,
+"m": 10,
+"t": "zjxRp292Cmg4oNJb3",
+"k": "Environment / Air",
+"q": "Describe the key points of the revised Global Air-Quality Guidelines (AQGs) recently released by the World Health Organisation (WHO). How are these different from its last update in 2005? What changes in India's National Clean Air Programme are required to achieve these revised standards?"
+},
+{
+"i": 1252,
+"y": 2020,
+"m": 15,
+"t": "zjxRp292Cmg4oNJb3",
+"k": "Environment / Air",
+"q": "What are the key features of the National Clean Air Programme initiated by the Government of India?"
+},
+{
+"i": 1661,
+"y": 2026,
+"m": 10,
+"t": "q5G8UO8HrsZSR5NdU",
+"k": "Environment / Biodiversity and wildlife",
+"q": "Discuss the aim and goals of Kunming-Montreal global biodiversity framework. Mention India's commitments and initiatives to achieve the goals and targets of this framework giving suitable examples."
 },
 {
 "i": 1271,
 "y": 2025,
 "m": 15,
-"t": "pIKTPJmZf31p9GKv5",
-"k": "Environment / Climate and sustainable development",
+"t": "TvlsRJloCqCGzvcRz",
+"k": "Environment / Climate change",
 "q": "Write a review on India's climate commitments under the Paris Agreement and mention how these have been further strengthened in COP26. In this direction, how has the first Nationally Determined Contribution intended by India been updated in 2022?"
+},
+{
+"i": 1264,
+"y": 2023,
+"m": 15,
+"t": "TvlsRJloCqCGzvcRz",
+"k": "Environment / Climate change",
+"q": "The Intergovernmental Panel on Climate Change(IPCC) has predicted a global sea level rise of about one metre by AD 2100. What would be its impact in India and the other countries in the Indian Ocean region?"
 },
 {
 "i": 1272,
 "y": 2022,
 "m": 15,
-"t": "pIKTPJmZf31p9GKv5",
-"k": "Environment / Climate and sustainable development",
+"t": "TvlsRJloCqCGzvcRz",
+"k": "Environment / Climate change",
 "q": "Discuss global warming and mention its effects on the global climate. Explain the control measures to bring down the level of greenhouse gases which cause global warming, in the light of the Kyoto Protocol, 1997."
 },
 {
 "i": 1265,
 "y": 2021,
 "m": 15,
-"t": "pIKTPJmZf31p9GKv5",
-"k": "Environment / Climate and sustainable development",
+"t": "TvlsRJloCqCGzvcRz",
+"k": "Environment / Climate change",
 "q": "Describe the major outcomes of the 26th session of the Conference of the Parties (COP) to the United Nations Framework Convention on Climate Change (UNFCCC). What are the commitments made by India in this conference?"
+},
+{
+"i": 1249,
+"y": 2025,
+"m": 10,
+"t": "TEMxzywFThqDK6MVI",
+"k": "Environment / Cutting emissions",
+"q": "What is Carbon Capture, Utilization and Storage (CCUS)? What is the potential role of CCUS in tackling climate change?"
+},
+{
+"i": 1261,
+"y": 2023,
+"m": 15,
+"t": "TEMxzywFThqDK6MVI",
+"k": "Environment / Cutting emissions",
+"q": "The adoption of electric vehicles is rapidly growing worldwide. How do electric vehicles contribute to reducing carbon emissions and what are the key benefits they offer compared to traditional combustion engine vehicles?"
+},
+{
+"i": 924,
+"y": 2025,
+"m": 15,
+"t": "KZv2hDCrnbSkUQ1l7",
+"k": "Environment / Environment and development",
+"q": "Achieving sustainable growth with emphasis on environmental protection could come into conflict with poor people's needs in a country like India - Comment."
+},
+{
+"i": 1262,
+"y": 2025,
+"m": 15,
+"t": "lwFELjcFp0MNHDBxP",
+"k": "Environment / Land and mining",
+"q": "Mineral resources are fundamental to the country economy and these are exploited by mining. Why is mining considered an environmental hazard? Explain the remedial measures required to reduce the environmental hazard due to mining."
+},
+{
+"i": 1242,
+"y": 2024,
+"m": 10,
+"t": "G0VPDzM09T0NnSyjE",
+"k": "Environment / Law and impact assessment",
+"q": "What role do environmental NGOs and activists play in influencing Environmental Impact Assessment (EIA) outcomes for major projects in India? Cite four examples with all important details."
+},
+{
+"i": 1670,
+"y": 2026,
+"m": 15,
+"t": "OuB77pU2g4aMcrMLp",
+"k": "Environment / Waste",
+"q": "What are the challenges to solid waste management in India? Discuss the governmental policy framework on solid waste management. Discuss the success/failure cases of Delhi and Indore cities highlighting the salient feature of their solid waste management initiatives."
+},
+{
+"i": 1211,
+"y": 2024,
+"m": 15,
+"t": "siWOkN5s6EyP62kvE",
+"k": "Environment / Water and sea",
+"q": "The world is facing an acute shortage of clean and safe freshwater. What are the alternative technologies which can solve this crisis? Briefly discuss any three such technologies citing their key merits and demerits."
+},
+{
+"i": 1165,
+"y": 2020,
+"m": 10,
+"t": "siWOkN5s6EyP62kvE",
+"k": "Environment / Water and sea",
+"q": "What are the salient features of the Jal Shakti Abhiyan launches by the Government of India for water conservation and water security?"
+},
+{
+"i": 1277,
+"y": 2023,
+"m": 15,
+"t": "wcNGpJyRbxEKOdcNu",
+"k": "Environment / Wetlands and coast",
+"q": "Comment on the National Wetland Conservation Programme initiated by the Government of India and name a few India's wetlands of international importance included in the Ramsar Sites."
+},
+{
+"i": 1260,
+"y": 2022,
+"m": 15,
+"t": "wcNGpJyRbxEKOdcNu",
+"k": "Environment / Wetlands and coast",
+"q": "Explain the causes and effects of coastal erosion in India. What are the available coastal management techniques for combating the hazard"
 },
 {
 "i": 247,
@@ -2684,7 +2812,7 @@
 "y": 2025,
 "m": 15,
 "t": "oQroNTDbE4oCeppGd",
-"k": "Modern History / External events",
+"k": "Modern History / World events and India",
 "q": "The French Revolution has enduring relevance to the contemporary world. Explain."
 },
 {
@@ -2692,7 +2820,7 @@
 "y": 2024,
 "m": 15,
 "t": "oQroNTDbE4oCeppGd",
-"k": "Modern History / External events",
+"k": "Modern History / World events and India",
 "q": "How far was the Industrial Revolution in England responsible for the decline of handicrafts and cottage industries in India?"
 },
 {
@@ -2700,7 +2828,7 @@
 "y": 2024,
 "m": 15,
 "t": "oQroNTDbE4oCeppGd",
-"k": "Modern History / External events",
+"k": "Modern History / World events and India",
 "q": "How far is it correct to say that the First World War was fought essentially for the preservation of balance of power"
 },
 {
@@ -2708,7 +2836,7 @@
 "y": 2021,
 "m": 15,
 "t": "oQroNTDbE4oCeppGd",
-"k": "Modern History / External events",
+"k": "Modern History / World events and India",
 "q": "There arose a serious challenge to the Democratic State System between the two World Wars. Evaluate the statement."
 },
 {
@@ -2716,7 +2844,7 @@
 "y": 2019,
 "m": 15,
 "t": "oQroNTDbE4oCeppGd",
-"k": "Modern History / External events",
+"k": "Modern History / World events and India",
 "q": "Explain how the foundations of the modern world were laid by the American and French revolution"
 },
 {
@@ -2724,7 +2852,7 @@
 "y": 2015,
 "m": 12,
 "t": "oQroNTDbE4oCeppGd",
-"k": "Modern History / External events",
+"k": "Modern History / World events and India",
 "q": "Why did the industrial revolution first occur in England? Discuss the quality of life of the people there during the industrialization. How does it compare with that in India at present?"
 },
 {
@@ -2732,7 +2860,7 @@
 "y": 2015,
 "m": 12,
 "t": "oQroNTDbE4oCeppGd",
-"k": "Modern History / External events",
+"k": "Modern History / World events and India",
 "q": "To what extent can Germany be held responsible for causing the two World Wars? Discuss critically"
 },
 {
@@ -2740,7 +2868,7 @@
 "y": 2014,
 "m": 10,
 "t": "oQroNTDbE4oCeppGd",
-"k": "Modern History / External events",
+"k": "Modern History / World events and India",
 "q": "The New Economic Policy - 1921 of Lenin had influenced the policies adopted by India soon after independence. Evaluate."
 },
 {
@@ -2748,7 +2876,7 @@
 "y": 2014,
 "m": 10,
 "t": "oQroNTDbE4oCeppGd",
-"k": "Modern History / External events",
+"k": "Modern History / World events and India",
 "q": "What were the major political, economic and social developments in the world which motivated the anti-colonial struggle in India?"
 },
 {
@@ -2756,7 +2884,7 @@
 "y": 2013,
 "m": 10,
 "t": "oQroNTDbE4oCeppGd",
-"k": "Modern History / External events",
+"k": "Modern History / World events and India",
 "q": "American Revolution was an economic revolt against mercantilism. Substantiate."
 },
 {
@@ -2764,8 +2892,32 @@
 "y": 2013,
 "m": 10,
 "t": "oQroNTDbE4oCeppGd",
-"k": "Modern History / External events",
+"k": "Modern History / World events and India",
 "q": "Latecomer Industrial revolution in Japan involved certain factors that were markedly different from what west had experience."
+},
+{
+"i": 1616,
+"y": 2026,
+"m": 10,
+"t": "JEEe9dHrOZFPLdVaE",
+"k": "Modern History / Gandhian movements",
+"q": "The significance of the Gandhian movements lay in the masses they mobilized. Elucidate."
+},
+{
+"i": 864,
+"y": 2024,
+"m": 10,
+"t": "JEEe9dHrOZFPLdVaE",
+"k": "Modern History / Gandhian movements",
+"q": "What were the events that led to the Quit India Movement? Point out its results."
+},
+{
+"i": 858,
+"y": 2021,
+"m": 15,
+"t": "JEEe9dHrOZFPLdVaE",
+"k": "Modern History / Gandhian movements",
+"q": "Bring out the constructive programmes of Mahatma Gandhi during Non-Cooperation Movement and Civil Disobedience Movement."
 },
 {
 "i": 855,
@@ -2774,6 +2926,158 @@
 "t": "AO70DVL5CfYTZRyl9",
 "k": "Modern History / Governors-General and Viceroys",
 "q": "Evaluate the policies of Lord Curzon and their long term implications on the national movement."
+},
+{
+"i": 862,
+"y": 2019,
+"m": 15,
+"t": "BurxO0YZaUl1WaLWm",
+"k": "Modern History / Groups in the freedom struggle",
+"q": "Many voices had strengthened and enriched the nationalist movement during the Gandhian phase. Elaborate."
+},
+{
+"i": 860,
+"y": 2016,
+"m": 12,
+"t": "BurxO0YZaUl1WaLWm",
+"k": "Modern History / Groups in the freedom struggle",
+"q": "Discuss the role of women in the freedom struggle especially during the Gandhian phase."
+},
+{
+"i": 865,
+"y": 2013,
+"m": 10,
+"t": "BurxO0YZaUl1WaLWm",
+"k": "Modern History / Groups in the freedom struggle",
+"q": "Several foreigners made India their homeland and participated in various movements. Analyze their role in the Indian struggle for freedom."
+},
+{
+"i": 1613,
+"y": 2013,
+"m": 10,
+"t": "BurxO0YZaUl1WaLWm",
+"k": "Modern History / Groups in the freedom struggle",
+"q": "Defying the barriers of age, gender and religion, the Indian women became the torchbearer during the struggle for freedom in India. Discuss."
+},
+{
+"i": 866,
+"y": 2019,
+"m": 15,
+"t": "tJwfoGT8JX7hESDWW",
+"k": "Modern History / Last phase, 1940–47",
+"q": "Assess the role of British imperial power in complicating the process of transfer of power during the 1940s."
+},
+{
+"i": 844,
+"y": 2014,
+"m": 10,
+"t": "tJwfoGT8JX7hESDWW",
+"k": "Modern History / Last phase, 1940–47",
+"q": "In what ways did the naval mutiny prove to be the last nail in the coffin of British colonial aspirations in India?"
+},
+{
+"i": 837,
+"y": 2023,
+"m": 10,
+"t": "nPB9bHfOyI1JZlZ1k",
+"k": "Modern History / Leaders",
+"q": "What was the difference between Mahatma Gandhi and Rabindranath Tagore in their approach towards education and nationalism"
+},
+{
+"i": 843,
+"y": 2018,
+"m": 10,
+"t": "nPB9bHfOyI1JZlZ1k",
+"k": "Modern History / Leaders",
+"q": "Throw light on the significance of the thoughts of Mahatma Gandhi in the present times."
+},
+{
+"i": 842,
+"y": 2016,
+"m": 12,
+"t": "nPB9bHfOyI1JZlZ1k",
+"k": "Modern History / Leaders",
+"q": "Highlight the differences in the approach of Subhash Chandra Bose and Mahatma Gandhi in the struggle for freedom."
+},
+{
+"i": 851,
+"y": 2015,
+"m": 12,
+"t": "nPB9bHfOyI1JZlZ1k",
+"k": "Modern History / Leaders",
+"q": "Mahatma Gandhi and Dr. B.R. Ambedkar, despite having divergent approaches and strategies, had a common goal of amelioration of the downtrodden. Elucidate."
+},
+{
+"i": 854,
+"y": 2015,
+"m": 12,
+"t": "nPB9bHfOyI1JZlZ1k",
+"k": "Modern History / Leaders",
+"q": "How different would have been the achievement of Indian independence without Mahatma Gandhi? Discuss."
+},
+{
+"i": 876,
+"y": 2013,
+"m": 10,
+"t": "nPB9bHfOyI1JZlZ1k",
+"k": "Modern History / Leaders",
+"q": "Discuss the contribution of Maulana Abul Kalam Azad to pre-and post-independent India."
+},
+{
+"i": 836,
+"y": 2023,
+"m": 15,
+"t": "76qIacxnybfMFf9AT",
+"k": "Modern History / Peasant and tribal revolts",
+"q": "How did the colonial rule affect the tribals in India and what was the tribal response to the colonial oppression?"
+},
+{
+"i": 853,
+"y": 2019,
+"m": 10,
+"t": "BpRemmGnRmoaMQwTf",
+"k": "Modern History / Revolt of 1857",
+"q": "The 1857 Uprising was the culmination of the recurrent big and small local rebellions that had occurred in the preceding hundred years of British rule. Elucidate."
+},
+{
+"i": 847,
+"y": 2016,
+"m": 12,
+"t": "BpRemmGnRmoaMQwTf",
+"k": "Modern History / Revolt of 1857",
+"q": "Explain how the Uprising of 1857 constitutes an important watershed in the evolution of British policies towards colonial India."
+},
+{
+"i": 1610,
+"y": 2021,
+"m": 15,
+"t": "kzc5VUncb0qIuaAZu",
+"k": "Modern History / Rise of nationalism and the Congress",
+"q": "To what extent did the role of the moderates prepare a base for the wider freedom movement? Comment."
+},
+{
+"i": 1611,
+"y": 2020,
+"m": 15,
+"t": "kzc5VUncb0qIuaAZu",
+"k": "Modern History / Rise of nationalism and the Congress",
+"q": "Since the decade of the 1920s, the national movement acquired various ideological strands and thereby expanded its social base. Discuss."
+},
+{
+"i": 861,
+"y": 2017,
+"m": 10,
+"t": "kzc5VUncb0qIuaAZu",
+"k": "Modern History / Rise of nationalism and the Congress",
+"q": "Why did the 'Moderates' fail to carry conviction with the nation about their proclaimed ideology and political goals by the end of the nineteenth century?"
+},
+{
+"i": 863,
+"y": 2017,
+"m": 15,
+"t": "kzc5VUncb0qIuaAZu",
+"k": "Modern History / Rise of nationalism and the Congress",
+"q": "Highlight the importance of the new objectives that got added to the vision of Indian independence since twenties of the last century."
 },
 {
 "i": 1615,
@@ -3950,6 +4254,134 @@
 "t": "qpY8Kd1EQfKTvLVDP",
 "k": "Polity / Rights",
 "q": "Discuss Section 66A of IT Act, with reference to its alleged violation of Article 19 of the Constitution."
+},
+{
+"i": 1625,
+"y": 2026,
+"m": 15,
+"t": "JkpCxy9QgTOoeXWPS",
+"k": "Post-independence & World History / Post-independence India",
+"q": "Linguistic reorganization of Indian States was driven by popular pressure from below. Comment."
+},
+{
+"i": 1626,
+"y": 2026,
+"m": 15,
+"t": "JkpCxy9QgTOoeXWPS",
+"k": "Post-independence & World History / Post-independence India",
+"q": "The model of planned economy was adopted in India to address the regional imbalances left behind by colonial rule. Comment."
+},
+{
+"i": 871,
+"y": 2025,
+"m": 15,
+"t": "JkpCxy9QgTOoeXWPS",
+"k": "Post-independence & World History / Post-independence India",
+"q": "Trace India's consolidation process during early phase of independence in terms of polity, economy, education and international relations."
+},
+{
+"i": 870,
+"y": 2022,
+"m": 15,
+"t": "JkpCxy9QgTOoeXWPS",
+"k": "Post-independence & World History / Post-independence India",
+"q": "The political and administrative reorganization of states and territories has been a continuous ongoing process since the mid-nineteenth century. Discuss with examples."
+},
+{
+"i": 877,
+"y": 2021,
+"m": 10,
+"t": "JkpCxy9QgTOoeXWPS",
+"k": "Post-independence & World History / Post-independence India",
+"q": "Assess the main administrative issues and socio-cultural problems in the integration process of Indian Princely States."
+},
+{
+"i": 872,
+"y": 2018,
+"m": 15,
+"t": "JkpCxy9QgTOoeXWPS",
+"k": "Post-independence & World History / Post-independence India",
+"q": "Discuss whether formation of new states in recent times is beneficial or not for the economy of India."
+},
+{
+"i": 882,
+"y": 2016,
+"m": 12,
+"t": "JkpCxy9QgTOoeXWPS",
+"k": "Post-independence & World History / Post-independence India",
+"q": "Has the formation of linguistic States strengthened the cause of Indian Unity?"
+},
+{
+"i": 869,
+"y": 2013,
+"m": 10,
+"t": "JkpCxy9QgTOoeXWPS",
+"k": "Post-independence & World History / Post-independence India",
+"q": "Critically discuss the objectives of Bhoodan and Gramdan movements initiated by Acharya Vinoba Bhave and their success"
+},
+{
+"i": 873,
+"y": 2013,
+"m": 10,
+"t": "JkpCxy9QgTOoeXWPS",
+"k": "Post-independence & World History / Post-independence India",
+"q": "Critically examine the compulsions which prompted India to play a decisive role in the emergence of Bangladesh."
+},
+{
+"i": 879,
+"y": 2013,
+"m": 10,
+"t": "JkpCxy9QgTOoeXWPS",
+"k": "Post-independence & World History / Post-independence India",
+"q": "Analyze the circumstances that led to Tashkent Agreement in 1966. Discuss the highlights of the agreement."
+},
+{
+"i": 881,
+"y": 2013,
+"m": 10,
+"t": "JkpCxy9QgTOoeXWPS",
+"k": "Post-independence & World History / Post-independence India",
+"q": "Write a critical note on the evolution and significance of the slogan \"Jai Jawana Jai Kisan\""
+},
+{
+"i": 886,
+"y": 2017,
+"m": 10,
+"t": "r9LBXtVnHqdMTSWso",
+"k": "Post-independence & World History / World History",
+"q": "What problems were germane to the decolonization process of Malay Peninsula."
+},
+{
+"i": 880,
+"y": 2016,
+"m": 12,
+"t": "r9LBXtVnHqdMTSWso",
+"k": "Post-independence & World History / World History",
+"q": "The anti-colonial struggles in West Africa were led by the new elite of Western-educated Africans. Examine."
+},
+{
+"i": 889,
+"y": 2014,
+"m": 10,
+"t": "r9LBXtVnHqdMTSWso",
+"k": "Post-independence & World History / World History",
+"q": "What were the events that led to the Suez Crisis in 1956? How did it deal a final blow to Britain's self-image as a world power?"
+},
+{
+"i": 883,
+"y": 2013,
+"m": 10,
+"t": "r9LBXtVnHqdMTSWso",
+"k": "Post-independence & World History / World History",
+"q": "Africa was chopped into states artificially created by accident of European competition. Analyse."
+},
+{
+"i": 887,
+"y": 2013,
+"m": 10,
+"t": "r9LBXtVnHqdMTSWso",
+"k": "Post-independence & World History / World History",
+"q": "What policy instruments were deployed to contain the great economic depression?"
 },
 {
 "i": 1462,

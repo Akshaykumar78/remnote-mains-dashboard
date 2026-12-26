@@ -1,46 +1,34 @@
 /**
- * The part that runs in the background: it reads the cards, draws the folder look, hands the numbers to the dashboard
- * and leads a started day from one topic to the next. It only reads the knowledge base.
+ * The part that runs in the background: it reads the cards, draws the look of folder pages and hands the numbers to the
+ * dashboard and the GS pages. It only reads the knowledge base.
  */
 import { AppEvents, type RNPlugin } from '@remnote/plugin-sdk';
-import { LOOK_KBS, MAINS_FINAL } from './config';
+import { GS_FOLDERS, LOOK_KBS, MAINS_FINAL, PAPERS, SETTLE_MS } from './config';
 import { dayOf } from './days';
-import { columns, factsOf, type Facts } from './folders';
-import { pageCss } from './look';
-import { buildIndex, snapshotOf, tidy, type BaseIndex, type LookRem, type RawCard, type Snapshot, type Total } from './model';
-import { openIn, planToday, planned, reviewUrl, type Block, type DayPlan, type Saved } from './plan';
+import { pageCss, paperCss } from './look';
+import { buildIndex, snapshotOf, type BaseIndex, type LookRem, type RawCard, type Snapshot, type Total } from './model';
 
 /** Session storage: gone when RemNote closes. */
-export const SNAP_KEY = 'snapshot';
+export const SNAP_KEY = 'snapshot-2'; // a new name when its shape changes: an older copy can still lie there
 export const HEAD_KEY = 'pages';
-export const RUN_KEY = 'run';
+/** changes each time practice on the dashboard ends */
+export const ENDED_KEY = 'ended';
 export const OPENED_KEY = 'opened';
-/** Synced storage: the plan and the choices, the same on every computer. */
-export const SAVED_KEY = 'planner';
-export const DASHBOARD = 'dashboard';
-
-/** What the line under a folder's title shows. */
-export interface Head extends Total {
-  due: boolean;
-  day: string;
-  /** this base has the dashboard */
-  planner: boolean;
-  facts?: Facts;
-}
-export type Heads = Record<string, Head>;
+/** The open pages that are the folder of a whole paper; the plugin draws itself only there. */
+export type Heads = Record<string, Total>;
 
 const CSS_ID = 'mains-folder-look';
 /** Cards pushed from outside RemNote show up on the next page change after this long. */
 const STALE_MS = 2 * 60_000;
-/** RemNote saves the last answer before the page changes. */
-const SETTLE_MS = 700;
+/** RemNote can be too busy to answer, above all while it starts. */
+const RETRY_MS = 3000;
 
-/** The page address names the base. Asking RemNote for it is second choice: without that permission it shows a warning. */
+/** The page address names the base, except on a flashcard page: there the folders of Mains Final tell. */
 export async function openBase(plugin: RNPlugin): Promise<string | null> {
   try {
     const open = /\/w\/([0-9a-f]{24})/.exec(await plugin.window.getURL())?.[1];
-    const id = open ?? (await plugin.kb.getCurrentKnowledgeBaseData())?._id;
-    return LOOK_KBS.includes(id) ? id : null;
+    if (open) return LOOK_KBS.includes(open) ? open : null;
+    return (await plugin.rem.findMany(GS_FOLDERS))?.length ? MAINS_FINAL : null;
   } catch {
     return null;
   }
@@ -48,7 +36,7 @@ export async function openBase(plugin: RNPlugin): Promise<string | null> {
 
 const plainText = (text: unknown): string | null =>
   Array.isArray(text) && text.length > 0 && text.every((x) => typeof x === 'string') ? text.join('') : null;
-const toLook = (r: { _id: string; parent: string | null; text?: unknown }): LookRem => ({ id: r._id, parent: r.parent, text: plainText(r.text) });
+const toLook = (r: { _id: string; parent: string | null; text?: unknown; children?: string[] }): LookRem => ({ id: r._id, parent: r.parent, text: plainText(r.text), children: r.children });
 
 /** Every question of the base with its reviews, and the headings, documents and folders above them. */
 export async function loadIndex(plugin: RNPlugin): Promise<BaseIndex> {
@@ -69,11 +57,6 @@ export async function loadIndex(plugin: RNPlugin): Promise<BaseIndex> {
   return buildIndex(rems.values(), cards);
 }
 
-/** The block after `current` that still has cards to show. */
-export function blockAfter(snap: Snapshot, plan: DayPlan, current: string): Block | undefined {
-  return plan.blocks.find((b) => b.id !== current && openIn(b, snap.topics.find((t) => t.id === b.id)) > 0);
-}
-
 /** Returns a cleanup for deactivate. */
 export async function startKeeper(plugin: RNPlugin, baseId: string): Promise<() => void> {
   const planner = baseId === MAINS_FINAL;
@@ -81,6 +64,8 @@ export async function startKeeper(plugin: RNPlugin, baseId: string): Promise<() 
   let snap: Snapshot | undefined;
   let loadedAt = 0;
   let dirty = true;
+  /** until then RemNote may still be saving the last answer */
+  let settled = 0;
   let stopped = false;
   let shown = '';
   let heads = '';
@@ -90,18 +75,10 @@ export async function startKeeper(plugin: RNPlugin, baseId: string): Promise<() 
     if (!index || stopped) return;
     const at = index;
     const pages = [...new Set(await plugin.window.getOpenPaneRemIds())].filter(Boolean);
-    const now = snap;
-    const facts = planner && now ? factsOf(at, now, (await plugin.storage.getSynced<Saved>(SAVED_KEY)) ?? {}) : undefined;
-    const row = (id: string) => {
-      const f = facts?.get(id);
-      return f && now && columns(f, now.day);
-    };
-    const css = pages.map((id) => pageCss(at, id, row)).filter(Boolean).join('\n');
+    const papers = new Set(planner ? snap?.topics.filter((t) => PAPERS.includes(t.paper)).map((t) => t.paperId) : []);
+    const css = pages.map((id) => (papers.has(id) ? paperCss(at, id) : pageCss(at, id))).filter(Boolean).join('\n');
     const next: Heads = {};
-    for (const id of pages) {
-      const t = at.total(id);
-      if (t.n && !at.questions.has(id)) next[id] = { ...t, due: t.seen < t.n || (now?.topics.some((x) => x.due > 0 && isUnder(at, x.id, id)) ?? false), day: now?.day ?? '', planner, facts: facts?.get(id) };
-    }
+    for (const id of pages) if (papers.has(id)) next[id] = at.total(id);
     if (stopped) return;
     if (css !== shown) {
       await plugin.app.registerCSS(CSS_ID, css);
@@ -121,7 +98,7 @@ export async function startKeeper(plugin: RNPlugin, baseId: string): Promise<() 
       snap = snapshotOf(index, loadedAt);
       if (planner && !stopped) await plugin.storage.setSession(SNAP_KEY, snap);
     } catch (e) {
-      dirty = true; // tried again on the next page change
+      dirty = true;
       throw e;
     }
   };
@@ -130,19 +107,25 @@ export async function startKeeper(plugin: RNPlugin, baseId: string): Promise<() 
   };
   const later = (ms: number, job: () => Promise<void>) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const go = () => {
+    const after = (wait: number) => {
       clearTimeout(timer);
-      timer = setTimeout(() => run(job), ms);
+      timer = setTimeout(() => run(job), wait);
     };
-    return Object.assign(go, { cancel: () => clearTimeout(timer) });
+    return Object.assign(() => after(ms), { after, cancel: () => clearTimeout(timer) });
   };
 
   const arrive = later(150, async () => {
     await draw(); // at once from what is known, then again if the counts are old
-    if (dirty || Date.now() - loadedAt > STALE_MS || snap?.day !== dayOf(Date.now())) {
+    if (!dirty && Date.now() - loadedAt <= STALE_MS && snap?.day === dayOf(Date.now())) return;
+    const wait = settled - Date.now();
+    if (wait > 0) return arrive.after(wait);
+    try {
       await reload();
-      await draw();
+    } catch (e) {
+      if (!stopped) arrive.after(RETRY_MS);
+      throw e;
     }
+    await draw();
   });
   const edited = later(800, async () => {
     if (!index) return;
@@ -160,76 +143,27 @@ export async function startKeeper(plugin: RNPlugin, baseId: string): Promise<() 
     }
     await draw();
   });
-
-  // A started day: when a topic's share is done, the next topic opens by itself.
-  let queue: string | undefined;
-  let answered = new Set<string>();
-  let wanted = 0;
-  const entered = (args?: { subQueueId?: string }) => {
-    queue = args?.subQueueId;
-    answered = new Set();
-    wanted = 0;
-    const id = queue;
-    if (!planner || !id) return;
-    run(async () => {
-      if (!(await plugin.storage.getSession<boolean>(RUN_KEY)) || !snap || queue !== id) return;
-      const saved = (await plugin.storage.getSynced<Saved>(SAVED_KEY)) ?? {};
-      const block = planToday(snap, saved).blocks.find((b) => b.id === id);
-      if (block) wanted = openIn(block, snap.topics.find((t) => t.id === id));
-      else await plugin.storage.setSession(RUN_KEY, false); // another review was opened by hand
-    });
-  };
-  const completed = (args?: { cardId?: string }) => {
+  // reading every card after every answer would slow a review down, so the numbers follow when it ends
+  const answered = () => {
     dirty = true;
-    const rem = args?.cardId ? index?.cards.get(args.cardId) : undefined;
-    if (!rem) return;
-    answered.add(rem);
-    if (wanted && answered.size === wanted) {
-      const from = queue;
-      setTimeout(() => run(() => moveOn(from)), SETTLE_MS);
-    }
-  };
-  const moveOn = async (from: string | undefined) => {
-    if (!from || from !== queue || !snap || !(await plugin.storage.getSession<boolean>(RUN_KEY))) return;
-    const saved = (await plugin.storage.getSynced<Saved>(SAVED_KEY)) ?? {};
-    const before = snap;
-    await reload();
-    const now = snap;
-    const next = blockAfter(now, planToday(now, saved), from);
-    const name = (id: string) => before.topics.find((t) => t.id === id)?.name ?? '';
-    if (from !== queue) return; // left in the meantime
-    queue = undefined;
-    const topic = next && now.topics.find((t) => t.id === next.id);
-    if (next && topic) {
-      await plugin.app.toast(`${name(from)} done. Next: ${tidy(topic.name)}, ${openIn(next, topic)} of ${planned(next)} cards.`);
-      await plugin.window.setURL(reviewUrl(topic));
-    } else {
-      await plugin.storage.setSession(RUN_KEY, false);
-      await plugin.app.toast('Done for today.');
-      await plugin.window.openWidgetInPane(DASHBOARD);
-    }
+    settled = Date.now() + SETTLE_MS;
   };
   const left = () => {
-    queue = undefined;
-    dirty = true;
-    void plugin.storage.setSession(RUN_KEY, false);
+    answered(); // the last answer may be only a moment old
     arrive();
   };
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const events: Array<[string, (args?: any) => void]> = [
-    [AppEvents.URLChange, arrive],
-    [AppEvents.GlobalOpenRem, arrive],
-    [AppEvents.FocusedPaneChange, arrive],
-    [AppEvents.QueueEnter, entered],
-    [AppEvents.QueueCompleteCard, completed],
-    [AppEvents.QueueExit, left],
-    [AppEvents.EditorTextEdited, edited],
+  const events: Array<[string, string | undefined, (args?: any) => void]> = [
+    [AppEvents.URLChange, undefined, arrive],
+    [AppEvents.GlobalOpenRem, undefined, arrive],
+    [AppEvents.FocusedPaneChange, undefined, arrive],
+    [AppEvents.QueueCompleteCard, undefined, answered],
+    [AppEvents.QueueExit, undefined, left],
+    [AppEvents.EditorTextEdited, undefined, edited],
+    [AppEvents.StorageSessionChange, ENDED_KEY, left],
   ];
-  for (const [e, f] of events) plugin.event.addListener(e, undefined, f);
-  // a priority changed on a folder page or a plan changed on another computer
-  const chosen = () => run(draw);
-  plugin.event.addListener(AppEvents.StorageSyncedChange, SAVED_KEY, chosen);
+  for (const [e, key, f] of events) plugin.event.addListener(e, key, f);
   arrive();
   // the dashboard may stay open overnight: a new day needs a new plan
   const clock = setInterval(() => snap && snap.day !== dayOf(Date.now()) && arrive(), 5 * 60_000);
@@ -238,17 +172,7 @@ export async function startKeeper(plugin: RNPlugin, baseId: string): Promise<() 
     clearInterval(clock);
     arrive.cancel();
     edited.cancel();
-    for (const [e, f] of events) plugin.event.removeListener(e, undefined, f);
-    plugin.event.removeListener(AppEvents.StorageSyncedChange, SAVED_KEY, chosen);
+    for (const [e, key, f] of events) plugin.event.removeListener(e, key, f);
     void plugin.app.registerCSS(CSS_ID, '');
   };
-}
-
-function isUnder(index: BaseIndex, id: string, page: string): boolean {
-  const visited = new Set<string>();
-  for (let at = index.rems.get(id); at && !visited.has(at.id); at = at.parent ? index.rems.get(at.parent) : undefined) {
-    if (at.id === page) return true;
-    visited.add(at.id);
-  }
-  return false;
 }

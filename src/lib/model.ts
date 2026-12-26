@@ -4,12 +4,17 @@
  */
 import { PLAN, subjectOf } from './config';
 import { dayOf, daysBetween, endOf } from './days';
+import { filed } from './heads';
+import { answer, gradeOf, type Mem } from './memory';
+import { lineOf } from './syllabus';
 
 export interface LookRem {
   id: string;
   parent: string | null;
   /** null when the title is not plain text (a link, a formula). */
   text: string | null;
+  /** ids in the order they stand on the page */
+  children?: string[];
 }
 export interface Review {
   date: number;
@@ -46,6 +51,8 @@ export interface Question {
   next: number;
   strong: boolean;
   weak: boolean;
+  /** the reviews that count, oldest first */
+  reviews: Review[];
 }
 
 export function judge(reviews: Review[], next = 0): Question {
@@ -64,7 +71,7 @@ export function judge(reviews: Review[], next = 0): Question {
   const bad = reviews.map((r) => r.score < GOOD).lastIndexOf(true);
   const recovered = new Set(reviews.slice(bad + 1).map((r) => dayOf(r.date))).size;
   const weak = bad >= 0 && recovered < 2;
-  return { n: reviews.length, days: days.length, last: days[days.length - 1] ?? '', next, strong: counted >= 3 && !weak, weak };
+  return { n: reviews.length, days: days.length, last: days[days.length - 1] ?? '', next, strong: counted >= 3 && !weak, weak, reviews };
 }
 
 export interface Total {
@@ -95,6 +102,10 @@ export function buildIndex(list: Iterable<LookRem>, cards: Iterable<RawCard>): B
     const row = kids.get(r.parent);
     if (row) row.push(r.id);
     else kids.set(r.parent, [r.id]);
+  }
+  for (const [id, row] of kids) {
+    const at = new Map(rems.get(id)?.children?.map((c, i) => [c, i]));
+    if (at.size) row.sort((a, b) => (at.get(a) ?? 1e9) - (at.get(b) ?? 1e9));
   }
 
   const pooled = new Map<string, { reviews: Review[]; next: number }>();
@@ -156,42 +167,58 @@ export function yearsIn(text: string | null | undefined): number[] {
   return [...years].sort();
 }
 
+/** One question, packed: id, its cards, wanted by RemNote today, memory now, and memory this morning when that differs. */
+export type Entry = [string, string[], 0 | 1, Mem | null, (Mem | null)?];
+
 /** One topic, small enough to send between the plugin's windows. */
 export interface Topic {
   id: string;
   name: string;
   subject: string;
-  /** the subject's folder */
-  subjectId: string;
   paper: string;
   /** the paper's folder */
   paperId: string;
+  /** its subject's folder */
+  folder: string;
+  /** the syllabus line it falls under */
+  line: string;
+  /** the folder it lies in, directly below its subject; the topic itself when there is none between */
+  group: { id: string; name: string };
+  /** the headings between it and its subject, nearest first: a topic that grows is split into its headings, which are known by the name above them */
+  above: Array<{ id: string; name: string }>;
+  /** only the cards that lie directly in a folder, beside its topics; its id is the folder's */
+  loose?: true;
   /** years named in its heading and its questions */
   years: number[];
-  n: number;
-  seen: number;
-  strong: number;
-  weak: number;
-  /** reviews of all its questions together */
-  reviews: number;
-  /** seen, and RemNote wants it by the end of today */
-  due: number;
-  /** weak and due today */
-  weakDue: number;
-  /** due, reviewed on one day only: what a Should topic still gets */
-  secondDue: number;
-  /** due, not strong yet: what a Must topic gets */
-  growDue: number;
-  /** different questions reviewed today */
-  today: number;
-  /** last study day, '' when never seen */
-  last: string;
+  /** its questions in reading order */
+  cards: Entry[];
 }
+
+const round = (m: Mem | null): Mem | null => m && { ...m, S: +m.S.toFixed(2), D: +m.D.toFixed(2) };
+const memoryOf = (reviews: Review[], before?: string): Mem | null =>
+  round(reviews.reduce<Mem | null>((m, r) => (before && dayOf(r.date) >= before ? m : answer(m, gradeOf(r.score), dayOf(r.date))), null));
 
 const paperOf = (name: string): string => {
   const gs = /GS\s*-?\s*([1-4])/i.exec(name)?.[1];
   return gs ? `GS ${gs}` : /ethics/i.test(name) ? 'GS 4' : 'Other';
 };
+
+/** Questions below a heading in reading order; `onlyDirect` leaves out what lies in folders of its own. */
+export function questionsUnder({ kids, questions }: BaseIndex, id: string, onlyDirect = false): string[] {
+  const found: string[] = [];
+  const visited = new Set<string>();
+  const walk = (at: string, top: boolean) => {
+    for (const kid of kids.get(at) ?? []) {
+      if (visited.has(kid)) continue;
+      visited.add(kid);
+      const question = questions.has(kid);
+      if (question) found.push(kid);
+      if (question || !(onlyDirect && top)) walk(kid, false);
+    }
+  };
+  walk(id, true);
+  return found;
+}
 
 /** Splits the base into the topics the planner deals in. */
 export function topicsOf(index: BaseIndex, today: string): Topic[] {
@@ -200,49 +227,46 @@ export function topicsOf(index: BaseIndex, today: string): Topic[] {
   const groupsIn = (id: string) => (kids.get(id) ?? []).filter(isGroup);
   const due = endOf(today);
   const out: Topic[] = [];
+  const moved: Topic[] = []; // shown under another subject, after that subject's own topics
+  const cardsOf = new Map<string, string[]>();
+  for (const [card, q] of index.cards) cardsOf.set(q, [...(cardsOf.get(q) ?? []), card]);
 
-  const under = (id: string, onlyDirect: boolean): string[] => {
-    const found: string[] = [];
-    const visited = new Set<string>();
-    const walk = (at: string, top: boolean) => {
-      for (const kid of kids.get(at) ?? []) {
-        if (visited.has(kid)) continue;
-        visited.add(kid);
-        const question = questions.has(kid);
-        if (question) found.push(kid);
-        if (question || !(onlyDirect && top)) walk(kid, false);
-      }
-    };
-    walk(id, true);
-    return found;
-  };
+  const under = (id: string, onlyDirect: boolean) => questionsUnder(index, id, onlyDirect);
   let paperId = '';
+  const nameOf = (id: string) => tidy(rems.get(id)?.text) || 'Untitled';
+  /** from the heading right above it up to the one below its subject */
+  const aboveOf = (id: string, subjectId: string) => {
+    const chain: string[] = [];
+    for (let at: string | null | undefined = id; at && at !== subjectId && !chain.includes(at); at = rems.get(at)?.parent) chain.push(at);
+    return chain.slice(1);
+  };
+  const groupOf = (id: string, subjectId: string) => {
+    const chain = id === subjectId ? [] : [...aboveOf(id, subjectId).reverse(), id];
+    // a folder that holds everything says nothing
+    let above = subjectId;
+    while (chain.length > 1 && groupsIn(above).length === 1) above = chain.shift() as string;
+    const at = chain[0] ?? id;
+    return { id: at, name: nameOf(at) };
+  };
   const add = (id: string, subjectId: string, subject: string, paper: string, onlyDirect: boolean) => {
     const ids = under(id, onlyDirect);
     if (!ids.length) return;
-    const t: Topic = {
-      id, name: tidy(rems.get(id)?.text) || 'Untitled', subject, subjectId, paper, paperId, years: [],
-      n: ids.length, seen: 0, strong: 0, weak: 0, reviews: 0, due: 0, weakDue: 0, secondDue: 0, growDue: 0, today: 0, last: '',
-    };
+    const name = nameOf(id);
+    const above = aboveOf(id, subjectId);
+    const line = lineOf({ name, subject }, ...above.map((x) => rems.get(x)?.text ?? ''));
+    const t: Topic = { id, name, subject: filed(subject, name, ...above.map(nameOf)), paper, paperId, folder: subjectId, line, group: groupOf(id, subjectId), above: above.map((x) => ({ id: x, name: nameOf(x) })), years: [], cards: [] };
+    if (onlyDirect) t.loose = true;
     const years = new Set(yearsIn(rems.get(id)?.text));
     for (const qid of ids) {
       yearsIn(rems.get(qid)?.text).forEach((y) => years.add(y));
       const q = questions.get(qid) as Question;
-      t.reviews += q.n;
-      if (!q.n) continue;
-      const isDue = q.next <= due && q.last !== today;
-      t.seen += 1;
-      t.strong += +q.strong;
-      t.weak += +q.weak;
-      t.due += +isDue;
-      t.weakDue += +(isDue && q.weak);
-      t.secondDue += +(isDue && (q.weak || q.days === 1));
-      t.growDue += +(isDue && !q.strong);
-      t.today += +(q.last === today);
-      if (q.last > t.last) t.last = q.last;
+      const wanted = q.n > 0 && q.next <= due && q.last !== today ? 1 : 0;
+      const entry: Entry = [qid, cardsOf.get(qid) ?? [], wanted, memoryOf(q.reviews)];
+      if (q.last === today) entry.push(memoryOf(q.reviews, today));
+      t.cards.push(entry);
     }
     t.years = [...years].sort();
-    out.push(t);
+    (t.subject === subject ? out : moved).push(t);
   };
   const split = (id: string, subjectId: string, subject: string, paper: string, isSubject: boolean, seen: Set<string>) => {
     if (seen.has(id)) return;
@@ -269,7 +293,7 @@ export function topicsOf(index: BaseIndex, today: string): Topic[] {
       if (subjects.reduce((n, s) => n + total(s).n, 0) < total(root.id).n) add(root.id, root.id, name || paper, paper, true);
     }
   }
-  return out;
+  return [...out, ...moved];
 }
 
 /** Everything the dashboard needs, small enough for RemNote's session storage. */

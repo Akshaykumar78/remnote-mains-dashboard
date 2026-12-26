@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cssString, pageCss, splitTitle } from '../src/lib/look';
+import { cssString, pageCss, paperCss, splitTitle } from '../src/lib/look';
 import { buildIndex, type RawCard } from '../src/lib/model';
 import { STYLE } from '../src/view/style';
 import { rem, rev } from './base';
@@ -25,8 +25,9 @@ describe('titles', () => {
 
 describe('a folder page', () => {
   const css = pageCss(index(), 'page');
-  it('says how much is seen and strong', () => {
-    expect(css).toContain('2 of 3 seen, 1 strong');
+  it('has nothing under its own title; the counts stand beside the topics in it', () => {
+    expect(css.match(/\.rn-doc-header[^\n]*/g)).toEqual(['.rn-doc-header::after{content:none!important}']); // also blanks the older look's line
+    expect(css).toContain('--fl-n:"2 of 3"');
     expect(css).toContain('--fl-s:33.33%;--fl-p:66.67%');
   });
   it('ticks: bright for strong, grey for seen, none for new', () => {
@@ -48,28 +49,28 @@ describe('a folder page', () => {
     expect([...css.matchAll(/--fl-track:(#\w+)/g)].map((m) => m[1])).toEqual(dashboard('track'));
     expect(css).toContain('#doc-title{color:var(--fl-head)}');
   });
-  it('nothing for a page without cards or for a question', () => {
+  it('marks its questions, and a question opened by itself, for the flashcard look (PadNav ed.js)', () => {
+    expect(css).toMatch(/:is\(\[data-rem-id="q1"\][^{]*\{--fl-q:1;/);
+    const card = pageCss(index(), 'q1');
+    expect(card).toContain('[data-document-id="q1"]{--fl-card:1}');
+    expect(card).toContain('.rn-pane:has([data-document-id="q1"]){--rn-clr-background-primary:');
+    expect(card).not.toContain('data-rem-id');
+  });
+  it('nothing for a page without cards', () => {
     expect(pageCss(index(), 'empty')).toBe('');
-    expect(pageCss(index(), 'q1')).toBe('');
     expect(pageCss(index(), 'unknown')).toBe('');
   });
 });
 
-describe('the columns of a topic row', () => {
-  const css = pageCss(index(), 'page', () => ({ pyqs: '3 PYQs', rest: ['', '', 'Must'] }));
-  const facts = css.slice(css.indexOf('padding-right:500px'), css.indexOf('--fl-n:'));
-  it('leave room for "208 of 353" beside the bar in every layout', () => {
-    const count = [...facts.matchAll(/&::after\{right:(\d+)px/g)].map((m) => +m[1]);
-    const bar = [...facts.matchAll(/::before\{right:(\d+)px/g)].map((m) => +m[1]);
-    expect(bar.length).toBeGreaterThanOrEqual(2);
-    bar.forEach((right, i) => expect(right - count[i]).toBeGreaterThanOrEqual(86)); // the text is 77 wide
+describe('the page of a GS paper', () => {
+  const pane = '.rn-pane:has([data-document-id="page"])';
+  it('hides the title and the list of RemNote', () => {
+    const closed = paperCss(index(), 'page');
+    expect(closed).toContain('[data-document-id="page"] .rn-doc-header,[data-document-id="page"] #hierarchy-editor{display:none}');
+    expect(closed).toContain(`${pane}{--rn-clr-background-primary:`);
   });
-  it('follow the width of the pane, not of the window', () => {
-    expect(css).toContain('container:fl-page/inline-size');
-    expect(facts).toMatch(/@container fl-page \(max-width:\d+px\)/);
-    expect(css).not.toContain('@media');
-  });
-  it('make way for the Study button in a narrow pane', () => {
-    expect(facts.slice(facts.indexOf('@container'))).toMatch(/:hover::before,[^{]*:hover::after\{opacity:0\}/);
+  it('touches no other page, and nothing without cards', () => {
+    for (const line of paperCss(index(), 'page').split('\n')) expect(line).toContain('[data-document-id="page"]');
+    expect(paperCss(index(), 'empty')).toBe('');
   });
 });

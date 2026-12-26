@@ -71,7 +71,7 @@ describe('names', () => {
 describe('topics', () => {
   it('papers, subjects and topics', () => {
     const s = snap('2027-01-10', { 'GS -1/Geography/Syllabus - wise/1. World/Lakes': 30, 'GS -1/Geography/Syllabus - wise/1. World/Tides': 20, 'GS-2/Polity/Federalism': 5, 'Ethics /Syllabus/2 Attitude: concepts/What it is': 6 });
-    expect(s.topics.map((t) => [t.paper, t.subject, t.name, t.n])).toEqual([
+    expect(s.topics.map((t) => [t.paper, t.subject, t.name, t.cards.length])).toEqual([
       ['GS 1', 'Geography', 'Lakes', 30],
       ['GS 1', 'Geography', 'Tides', 20],
       ['GS 2', 'Polity', 'Federalism', 5],
@@ -83,8 +83,22 @@ describe('topics', () => {
     b.rems.push(rem('inner', 'Banking-0', 'Inside'));
     b.cards.push({ _id: 'x', remId: 'inner', repetitionHistory: [] });
     const topics = topicsOf(buildIndex(b.rems, b.cards), '2027-01-10');
-    expect(topics.reduce((n, t) => n + t.n, 0)).toBe(7);
-    expect(topics.map((t) => [t.name, t.n]).sort()).toEqual([['Banking', 3], ['Economy', 3], ['GS-3', 1]]);
+    expect(topics.reduce((n, t) => n + t.cards.length, 0)).toBe(7);
+    expect(topics.map((t) => [t.name, t.cards.length]).sort()).toEqual([['Banking', 3], ['Economy', 3], ['GS-3', 1]]);
+  });
+  it('keeps the order of the page, not the order RemNote answers in', () => {
+    const b = base({ 'GS-2/Polity/Rights': 3 });
+    const page = b.rems.find((r) => r.id === 'GS-2/Polity/Rights')!;
+    page.children = ['note', 'Rights-2', 'Rights-0', 'Rights-1'];
+    const t = topicsOf(buildIndex(b.rems, b.cards), '2027-01-10')[0];
+    expect(t.cards.map((c) => c[0])).toEqual(['Rights-2', 'Rights-0', 'Rights-1']);
+  });
+  it('puts topics under UPSC\'s own lines', () => {
+    const s = snap('2027-01-10', { 'GS-2/Polity/Federalism': 1, 'GS - 3/Environment/Air': 1, 'GS -1/Post-independence & World History/World History': 1, 'GS-2/International Relations/Quad': 1 });
+    expect(topic(s, 'Federalism').line).toMatch(/^Functions and responsibilities of the Union/);
+    expect(topic(s, 'Air').line).toMatch(/^Conservation, environmental pollution/);
+    expect(topic(s, 'World History').line).toMatch(/^History of the world will include/);
+    expect(topic(s, 'Quad').line).toBe('International Relations');
   });
   it('survives a loop and cards of a deleted note', () => {
     const i = buildIndex([rem('a', 'b', 'A'), rem('b', 'a', 'B')], [{ _id: '1', remId: 'a' }, { _id: '2', remId: 'gone' }]);
@@ -96,7 +110,9 @@ describe('topics', () => {
     b.cards[0].repetitionHistory = [rev('2027-01-01')];
     b.cards.push({ _id: 'second', remId: 'Rights-0', repetitionHistory: [rev('2027-01-05', 0)] });
     const t = topicsOf(buildIndex(b.rems, b.cards), '2027-01-10')[0];
-    expect([t.n, t.seen, t.weak, t.reviews]).toEqual([1, 1, 1, 2]);
+    expect(t.cards).toHaveLength(1);
+    expect(t.cards[0][1]).toEqual(['c-Rights-0', 'second']);
+    expect(t.cards[0][3]).toMatchObject({ g: 0, last: '2027-01-05' });
   });
   it('knows what is due and what was done today', () => {
     const s = snap('2027-01-10', { 'GS-2/Polity/Rights': 4 }, {
@@ -104,7 +120,11 @@ describe('topics', () => {
       'Rights-1': { h: [rev('2027-01-05')], next: '2027-02-10' },
       'Rights-2': { h: [rev('2027-01-10')], next: '2027-01-10' },
     });
-    expect(topic(s, 'Rights')).toMatchObject({ n: 4, seen: 3, weak: 1, due: 1, weakDue: 1, today: 1, last: '2027-01-10' });
+    const [a, b, c, d] = topic(s, 'Rights').cards;
+    expect([a[2], b[2], c[2], d[2]]).toEqual([1, 0, 0, 0]);
+    expect([a[3]?.g, b[3]?.g, d[3]]).toEqual([0, 2, null]);
+    expect(c).toHaveLength(5); // answered today: this morning it was new
+    expect(c[4]).toBeNull();
     expect(s.calendar).toEqual({ '2027-01-05': 2, '2027-01-10': 1 });
   });
   it('times cards only after enough reviews', () => {

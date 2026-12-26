@@ -78,39 +78,13 @@ ${DOC} ${TEXT}{font-size:var(--fl-size,19px);padding-right:196px}
 ${DOC}::before{content:"";position:absolute;right:98px;top:calc(50% - 2.5px);width:76px;height:5px;border-radius:3px;background:${BAR};pointer-events:none}
 ${DOC} .rn-study-deck-btn{opacity:0}
 ${DOC}:hover .rn-study-deck-btn{opacity:1}
-${DOC}:hover::before,${DOC}:hover::after{opacity:var(--fl-hover,0)}
+${DOC}:hover::before,${DOC}:hover::after{opacity:0}
 ${DOC} [data-test="Queue Cards Due"]::before{content:"Study · "}
 `; // RemNote's own Due button waits under the count until the row is pointed at
 
-/** Rows that hold whole topics, in one line: PYQs, bar, count, times seen, last seen, priority. RemNote's own buttons
- * take the last three columns while the row is pointed at.
- * The columns follow the width of the pane: PYQs, times and last seen go first, then the bar and the priority. */
-const FACTS_CSS = `
---fl-hover:1;
-& ${TEXT}{padding-right:500px!important}
-&::after{right:266px}
-${DOC}::before{right:354px;width:64px}
-& ${TEXT}::before{content:var(--fl-q,none);${COUNT};right:auto;left:calc(100% - 492px);font-weight:400;color:var(--fl-dim)}
-& ${TEXT}::after{content:var(--fl-r);${COUNT};right:auto;left:calc(100% - 250px);font-weight:400;white-space:pre;tab-size:98px;color:var(--fl-dim)}
-&:not([data-rem-tags~="document"]) ${TEXT}::before,&:not([data-rem-tags~="document"]) ${TEXT}::after{top:15.5px}
-&:hover ${TEXT}::after{opacity:0}
-@container fl-page (max-width:780px){
-& ${TEXT}{padding-right:286px!important}
-&::after{right:98px}
-${DOC}::before{right:188px}
-& ${TEXT}::before{display:none}
-& ${TEXT}::after{content:var(--fl-p1);left:calc(100% - 82px)}
-${DOC}:hover::before,${DOC}:hover::after{opacity:0}
-}
-@container fl-page (max-width:520px){
-& ${TEXT}{padding-right:96px!important}
-&::after{right:10px}
-${DOC}::before,& ${TEXT}::after{display:none}
-}
-`;
-
 // ↓ is hidden only where the answer sits below; "front → answer" on one line keeps its arrow
-const QUESTION_CSS = `
+// --fl-q tells PadNav (preview/ed.js) that a press on this line opens the question by itself
+const QUESTION_CSS = `--fl-q:1;cursor:pointer;
 & ${TEXT}{font-size:17px;color:var(--fl-text);padding-right:88px}
 &:not(:focus-within) .rn-card-delimiter:is(:has([data-test="card-delimiter↓"]),:has(+.only_in_answer:empty)){display:none}
 & .rn-bullet-container{position:relative}
@@ -127,9 +101,14 @@ ${PLACES.map((at, i) => `& :is(${at.replace(/::(before|after)/g, '')})::${/::(\w
 `;
 
 /** The whole look of one open page, every rule tied to that page. '' when there is nothing to show. */
-export function pageCss(index: BaseIndex, pageId: string, facts?: (id: string) => { pyqs: string; rest: string[] } | undefined): string {
+export function pageCss(index: BaseIndex, pageId: string): string {
   const total = index.total(pageId);
-  if (!total.n || index.questions.has(pageId)) return '';
+  if (!total.n) return '';
+  if (index.questions.has(pageId)) {
+    // a question opened by itself: PadNav draws it like the flashcard and it stays RemNote's own editor
+    const card = `[data-document-id="${pageId}"]`;
+    return `${card}{--fl-card:1}\n${paper(card)}`;
+  }
   const groups: string[] = [];
   const questions: string[] = [];
   const visited = new Set([pageId]);
@@ -148,16 +127,13 @@ export function pageCss(index: BaseIndex, pageId: string, facts?: (id: string) =
 
   // One nested block per page, so no rule can reach another page and each id list is written once.
   const css = [
-    `container:fl-page/inline-size;${LIGHT};`,
+    `${LIGHT};`,
     '#doc-title{color:var(--fl-head)}',
-    `.rn-doc-header::after{content:${cssString(`${label(total)} seen${total.strong ? `, ${total.strong} strong` : ''}`)};--fl-s:${share(total.strong, total.n)};--fl-p:${share(total.seen, total.n)};display:block;margin:2px 0 20px;padding-bottom:16px;font-size:16px;line-height:24px;font-weight:600;color:var(--fl-count);border-radius:3px;background:${BAR} left bottom/100% 6px no-repeat}`,
+    '.rn-doc-header::after{content:none!important}', // an older copy of this look can still be running beside it
     `.tree-node--children${attr('data-children-node-id', [pageId, ...groups])}{border-color:transparent!important}`,
   ];
   if (groups.length) css.push(`.rem${attr('data-rem-id', groups)}{${GROUP_CSS}}`);
   if (questions.length) css.push(`.rem${attr('data-rem-id', questions)}:not([data-rem-tags~="answer-plan"]){${QUESTION_CSS}}`);
-
-  const known = facts ? groups.filter((id) => facts(id)) : [];
-  if (known.length) css.push(`.rem${attr('data-rem-id', known)}{${FACTS_CSS}}`);
 
   const name = (id: string) => index.rems.get(id)?.text?.replace(CLUSTER_ENDING, '').trim();
   const split: string[] = [];
@@ -168,17 +144,11 @@ export function pageCss(index: BaseIndex, pageId: string, facts?: (id: string) =
     split.push(id);
     return pieces.map((p, i) => `--fl-t${i}:${cssString(p.t)};--fl-c${i}:${COLOUR[p.c]};${p.c === 'year' ? `--fl-w${i}:400;` : ''}`).join('');
   };
-  const extra = (id: string) => {
-    const f = facts?.(id);
-    if (!f) return '';
-    // a tab moves to the next column
-    return `${f.pyqs ? `--fl-q:${cssString(f.pyqs)};` : ''}--fl-r:${cssString(f.rest.join('\t'))};--fl-p1:${cssString(f.rest[f.rest.length - 1])};`;
-  };
   const row = (id: string, vars: string) => vars && css.push(`.rem[data-rem-id="${id}"]{${vars}}`);
   for (const id of groups) {
     // a document named like the page it sits on says nothing new
     const quiet = name(id) && name(id) === name(pageId) ? '--fl-size:16px;--fl-weight:500;--fl-ink:var(--fl-count);' : '';
-    row(id, `--fl-n:${cssString(label(index.total(id)))};--fl-s:${share(index.total(id).strong, index.total(id).n)};--fl-p:${share(index.total(id).seen, index.total(id).n)};${quiet}${extra(id)}${parts(id)}`);
+    row(id, `--fl-n:${cssString(label(index.total(id)))};--fl-s:${share(index.total(id).strong, index.total(id).n)};--fl-p:${share(index.total(id).seen, index.total(id).n)};${quiet}${parts(id)}`);
   }
   for (const id of questions) {
     const q = index.questions.get(id);
@@ -188,8 +158,21 @@ export function pageCss(index: BaseIndex, pageId: string, facts?: (id: string) =
   const title = parts(pageId);
   if (title) css.push(`#doc-title:not(:focus-within){${title}${PARTS_CSS}}`);
   const at = `[data-document-id="${pageId}"]`;
-  // RemNote paints the whole pane, toolbar included, from this one colour
-  const paper = (colour: string) => `.rn-pane:has(${at}){--rn-clr-background-primary:${colour};background:${colour}}`;
-  return `${at}{\n${css.join('\n')}\n}\nbody.dark ${at}{${DARK}}\n${paper(PAPER.light)}\nbody.dark ${paper(PAPER.dark)}`;
+  return `${at}{\n${css.join('\n')}\n}\nbody.dark ${at}{${DARK}}\n${paper(at)}`;
 }
 
+/** RemNote paints the whole pane, toolbar included, from this one colour. */
+function paper(at: string): string {
+  const rule = (colour: string) => `.rn-pane:has(${at}){--rn-clr-background-primary:${colour};background:${colour}}`;
+  return `${rule(PAPER.light)}\nbody.dark ${rule(PAPER.dark)}`;
+}
+
+/** A GS page draws itself, title included, so RemNote's title and list are hidden there. */
+export function paperCss(index: BaseIndex, pageId: string): string {
+  if (!index.total(pageId).n) return '';
+  const at = `[data-document-id="${pageId}"]`;
+  return `${paper(at)}
+${at} .rn-document{max-width:1120px;margin-bottom:0;padding:0 18px 0 30px!important}
+${at} .rn-document>.pt-4{padding-top:6px!important}
+${at} .rn-doc-header,${at} #hierarchy-editor{display:none}`;
+}

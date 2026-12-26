@@ -1,18 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { RNPlugin } from '@remnote/plugin-sdk';
-import { LOOK_KBS, MAINS_FINAL } from '../src/lib/config';
-import { settle } from '../src/lib/choices';
-import { DASHBOARD, HEAD_KEY, openBase, RUN_KEY, SAVED_KEY, SNAP_KEY, startKeeper, type Heads } from '../src/lib/keeper';
+import { AppEvents, type RNPlugin } from '@remnote/plugin-sdk';
+import { GS_FOLDERS, LOOK_KBS, MAINS_FINAL } from '../src/lib/config';
+import { ENDED_KEY, HEAD_KEY, openBase, SNAP_KEY, startKeeper, type Heads } from '../src/lib/keeper';
 import type { RawCard, Snapshot } from '../src/lib/model';
-import type { Saved } from '../src/lib/plan';
-import { at, base } from './base';
+import { at, base, type Spec } from './base';
 
 const NOW = at('2027-01-11', 12);
 const FED = 'GS-2/Polity/Federalism';
 const RIGHTS = 'GS-2/Polity/Rights';
 
-function fake(url = `/w/${MAINS_FINAL}/home`) {
-  const b = base({ [FED]: 3, [RIGHTS]: 2 });
+function fake(more: Spec = {}, url = `/w/${MAINS_FINAL}/home`) {
+  const b = base({ [FED]: 3, [RIGHTS]: 2, ...more });
   const session = new Map<string, unknown>();
   const synced = new Map<string, unknown>();
   const listeners = new Map<string, (a?: unknown) => void>();
@@ -27,26 +25,22 @@ function fake(url = `/w/${MAINS_FINAL}/home`) {
       setSession: vi.fn(async (k: string, v: unknown) => void session.set(k, v)), getSession: vi.fn(async (k: string) => session.get(k)),
       getSynced: vi.fn(async (k: string) => synced.get(k)), setSynced: vi.fn(async (k: string, v: unknown) => void synced.set(k, v)),
     },
-    event: { addListener: vi.fn((e: string, _k: unknown, f: () => void) => listeners.set(e, f)), removeListener: vi.fn((e: string) => listeners.delete(e)) },
+    event: { addListener: vi.fn((e: string, k: string | undefined, f: () => void) => listeners.set(e + (k ?? ''), f)), removeListener: vi.fn((e: string, k: string | undefined) => listeners.delete(e + (k ?? ''))) },
   };
   const emit = (e: string, a?: unknown) => listeners.get(e)?.(a);
-  const answer = async (id: string) => {
+  const review = (id: string) => {
     const c = b.cards.find((x) => x.remId === id) as RawCard;
     c.repetitionHistory = [...(c.repetitionHistory ?? []), { date: Date.now(), score: 1 }];
     c.nextRepetitionTime = Date.now() + 3 * 86_400_000;
+    return c;
+  };
+  const answer = async (id: string) => {
+    const c = review(id);
     emit('queue.complete-card', { cardId: c._id, score: 1 });
     await vi.advanceTimersByTimeAsync(1000);
   };
-  return { plugin: plugin as unknown as RNPlugin, raw: plugin, session, synced, emit, answer, listeners };
+  return { plugin: plugin as unknown as RNPlugin, raw: plugin, session, synced, emit, answer, review, listeners };
 }
-/** the dashboard's part: today's plan is saved and the run begins */
-const begin = (f: ReturnType<typeof fake>) => {
-  const snap = f.session.get(SNAP_KEY) as Snapshot;
-  f.synced.set(SAVED_KEY, settle(snap, {}));
-  f.session.set(RUN_KEY, true);
-  return (f.synced.get(SAVED_KEY) as Saved).plan;
-};
-
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
@@ -56,8 +50,23 @@ afterEach(() => vi.useRealTimers());
 describe('which base is open', () => {
   it('only the two Mains bases count', async () => {
     expect(await openBase(fake().plugin)).toBe(MAINS_FINAL);
-    expect(await openBase(fake('/w/aaaaaaaaaaaaaaaaaaaaaaaa/x').plugin)).toBeNull();
-    expect(await openBase(fake('/home').plugin)).toBeNull();
+    expect(await openBase(fake({}, '/w/aaaaaaaaaaaaaaaaaaaaaaaa/x').plugin)).toBeNull();
+    expect(await openBase(fake({}, '/home').plugin)).toBeNull();
+  });
+
+  // a flashcard page's address names no base: that is how RemNote starts after a reload in the middle of a review
+  it('knows Mains Final by any of its GS folders when RemNote starts on a flashcard page', async () => {
+    for (const id of GS_FOLDERS) {
+      const f = fake({}, '/flashcards/all');
+      f.raw.rem.findMany.mockImplementation(async (ids) => (ids.includes(id) ? [{ _id: id, parent: null, text: ['GS'] }] : []));
+      expect(await openBase(f.plugin)).toBe(MAINS_FINAL);
+    }
+  });
+
+  it('never asks RemNote for the open base, which it has no permission for', async () => {
+    const f = fake({}, '/flashcards/all');
+    expect(await openBase(f.plugin)).toBeNull();
+    expect(f.raw.kb.getCurrentKnowledgeBaseData).not.toHaveBeenCalled();
   });
 });
 
@@ -67,69 +76,87 @@ describe('the background part', () => {
     const stop = await startKeeper(f.plugin, MAINS_FINAL);
     await vi.advanceTimersByTimeAsync(500);
     expect((f.session.get(SNAP_KEY) as Snapshot).topics.map((t) => t.name)).toEqual(['Federalism', 'Rights']);
-    expect((f.session.get(HEAD_KEY) as Heads)['GS-2/Polity']).toMatchObject({ n: 5, seen: 0, due: true });
-    expect(f.raw.app.registerCSS).toHaveBeenLastCalledWith('mains-folder-look', expect.stringContaining('0 of 5 seen'));
+    expect(f.session.get(HEAD_KEY)).toEqual({}); // nothing of ours stands under the title of a page that is read
+    expect(f.raw.app.registerCSS).toHaveBeenLastCalledWith('mains-folder-look', expect.stringContaining('#doc-title{'));
     stop();
     expect(f.listeners.size).toBe(0);
     expect(f.raw.app.registerCSS).toHaveBeenLastCalledWith('mains-folder-look', '');
   });
 
-  it('says on every page whether there is a dashboard to go back to', async () => {
-    for (const [kb, planner] of [[MAINS_FINAL, true], [LOOK_KBS[0], false]] as const) {
-      const f = fake(`/w/${kb}/home`);
-      const stop = await startKeeper(f.plugin, kb);
-      await vi.advanceTimersByTimeAsync(500);
-      expect((f.session.get(HEAD_KEY) as Heads)['GS-2/Polity'].planner).toBe(planner);
-      stop();
-    }
+  it('leaves the older base without buttons, only with the look', async () => {
+    const f = fake({}, `/w/${LOOK_KBS[0]}/home`);
+    const stop = await startKeeper(f.plugin, LOOK_KBS[0]);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(f.session.has(SNAP_KEY)).toBe(false);
+    expect(f.session.get(HEAD_KEY)).toEqual({});
+    expect(f.raw.app.registerCSS).toHaveBeenLastCalledWith('mains-folder-look', expect.stringContaining('#doc-title{'));
+    stop();
   });
 
-  it('moves on to the next topic when a share is done, then back to the dashboard', async () => {
+  it('turns the folder of a paper into its GS page', async () => {
+    const f = fake();
+    f.raw.window.getOpenPaneRemIds.mockResolvedValue(['GS-2']);
+    await startKeeper(f.plugin, MAINS_FINAL);
+    await vi.advanceTimersByTimeAsync(500);
+    expect((f.session.get(HEAD_KEY) as Heads)['GS-2']).toMatchObject({ n: 5, seen: 0 });
+    expect(f.raw.app.registerCSS).toHaveBeenLastCalledWith('mains-folder-look', expect.stringContaining('#hierarchy-editor{display:none}'));
+  });
+
+  it('does not read every card during a review, and counts again when practice ends', async () => {
     const f = fake();
     await startKeeper(f.plugin, MAINS_FINAL);
     await vi.advanceTimersByTimeAsync(500);
-    expect(begin(f)?.blocks.map((b) => b.id)).toEqual([FED, RIGHTS]);
-    f.emit('queue.enter', { subQueueId: FED });
-    await vi.advanceTimersByTimeAsync(10);
+    expect(f.raw.card.getAll).toHaveBeenCalledTimes(1);
     await f.answer('Federalism-0');
     await f.answer('Federalism-1');
-    expect(f.raw.window.setURL).not.toHaveBeenCalled();
-    await f.answer('Federalism-2');
-    expect(f.raw.window.setURL).toHaveBeenCalledWith(`/flashcards/${RIGHTS}`);
-    expect(f.raw.app.toast).toHaveBeenLastCalledWith('Federalism done. Next: Rights, 2 of 2 cards.');
-    f.emit('queue.enter', { subQueueId: RIGHTS });
-    await vi.advanceTimersByTimeAsync(10);
-    await f.answer('Rights-0');
-    await f.answer('Rights-1');
-    expect(f.raw.window.openWidgetInPane).toHaveBeenCalledWith(DASHBOARD);
-    expect(f.session.get(RUN_KEY)).toBe(false);
+    expect(f.raw.card.getAll).toHaveBeenCalledTimes(1);
+    f.emit(AppEvents.StorageSessionChange + ENDED_KEY);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(f.raw.card.getAll).toHaveBeenCalledTimes(2);
+    expect((f.session.get(SNAP_KEY) as Snapshot).topics[0].cards.filter((c) => c[3]).map((c) => c[0])).toEqual(['Federalism-0', 'Federalism-1']);
   });
 
-  it('counts a repeated card once', async () => {
+  it('counts the last answer when the review is left at once', async () => {
     const f = fake();
     await startKeeper(f.plugin, MAINS_FINAL);
     await vi.advanceTimersByTimeAsync(500);
-    begin(f);
-    f.emit('queue.enter', { subQueueId: FED });
-    await vi.advanceTimersByTimeAsync(10);
-    for (let i = 0; i < 4; i++) await f.answer('Federalism-0');
-    expect(f.raw.window.setURL).not.toHaveBeenCalled();
+    f.emit(AppEvents.QueueCompleteCard, { cardId: 'c-Rights-0' });
+    setTimeout(() => f.review('Rights-0'), 600); // RemNote saves it a moment later
+    f.emit(AppEvents.QueueExit);
+    f.emit(AppEvents.URLChange);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect((f.session.get(SNAP_KEY) as Snapshot).topics.flatMap((t) => t.cards).filter((c) => c[3]).map((c) => c[0])).toEqual(['Rights-0']);
   });
 
-  it('leaves you alone after you exit, or when you open a review yourself', async () => {
+  it('waits for the last answer also when it only hears that practice has ended', async () => {
     const f = fake();
     await startKeeper(f.plugin, MAINS_FINAL);
     await vi.advanceTimersByTimeAsync(500);
-    begin(f);
-    f.emit('queue.enter', { subQueueId: FED });
-    await vi.advanceTimersByTimeAsync(10);
-    f.emit('queue.exit', {});
+    setTimeout(() => f.review('Rights-0'), 600);
+    f.emit(AppEvents.StorageSessionChange + ENDED_KEY);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect((f.session.get(SNAP_KEY) as Snapshot).topics.flatMap((t) => t.cards).filter((c) => c[3])).toHaveLength(1);
+  });
+
+  it('leaves the title and the notes of a page that is no paper', async () => {
+    const f = fake({ 'My loose notes': 3, 'GS-2': 1 });
+    f.raw.window.getOpenPaneRemIds.mockResolvedValue(['My loose notes']);
+    await startKeeper(f.plugin, MAINS_FINAL);
     await vi.advanceTimersByTimeAsync(500);
-    expect(f.session.get(RUN_KEY)).toBe(false);
-    f.emit('queue.enter', { subQueueId: FED });
-    await vi.advanceTimersByTimeAsync(10);
-    for (const i of [0, 1, 2]) await f.answer(`Federalism-${i}`);
-    expect(f.raw.window.setURL).not.toHaveBeenCalled();
+    expect(f.session.get(HEAD_KEY)).toEqual({});
+    expect(f.raw.app.registerCSS).toHaveBeenLastCalledWith('mains-folder-look', expect.not.stringContaining('#hierarchy-editor'));
+  });
+
+  it('counts by itself a few seconds later when the first count failed', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const f = fake();
+    f.raw.card.getAll.mockRejectedValueOnce(new Error('busy')).mockRejectedValueOnce(new Error('busy'));
+    const stop = await startKeeper(f.plugin, MAINS_FINAL);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(f.session.has(SNAP_KEY)).toBe(true);
+    expect(f.raw.card.getAll).toHaveBeenCalledTimes(3);
+    stop();
+    warn.mockRestore();
   });
 
   it('starts a new day while RemNote stays open', async () => {

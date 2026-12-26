@@ -1,332 +1,259 @@
-/** The dashboard on one screen: a pure view of the numbers and the saved choices. Topics live on their folder pages. */
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { PLAN, SIZES, type Size } from '../lib/config';
-import { addDays, ago, daysBetween, longDate, mondayOf } from '../lib/days';
-import type { Snapshot, Topic } from '../lib/model';
-import { doneIn, doneToday, forecast, nextBlock, openIn, planned, pyqsOf, sundayNote, toWrite, weakTopics, type Block, type DayPlan, type Pyq, type Saved } from '../lib/plan';
-import { STYLE } from './style';
+/** One screen, one Start. The dashboard, and the page a past question is written from. */
+import { useRef, useState } from 'react';
+import { PAPERS, PLAN, SIZES, type Size } from '../lib/config';
+import { addDays, daysBetween, longDate, mondayOf } from '../lib/days';
+import { answersByDay, groups, sizeOf, tasksOf, today, unread, type Deck, type Saved, type Task } from '../lib/day';
+import { NAMES, SHORT } from '../lib/memory';
+import { count, Four, useKeys } from './bits';
+
+const NOT = 'Not done';
+/** A second click this soon after the first belongs to the same double click. */
+const DOUBLE_MS = 600;
 
 export interface Actions {
-  /** the planned day, from this topic on */
-  start(id: string): void;
-  /** one topic on its own */
-  review(topic: Topic): void;
-  /** a folder's page */
-  open(id: string): void;
-  size(size: Size): void;
-  swap(id: string): void;
-  wrote(pyq: Pyq): void;
-  pass(pyq: Pyq): void;
-}
-interface Props {
-  snap: Snapshot;
-  saved: Saved;
-  plan: DayPlan;
-  act: Actions;
+  /** the planned day, or a set from the table */
+  start: (name: string, ids: string[]) => void;
+  openPaper: (id: string) => void;
+  /** back to the page underneath */
+  close: () => void;
+  size: (size: Size) => void;
+  tick: (pyq: number) => void;
+  another: (pyq: number) => void;
 }
 
-const PAPERS = ['GS 1', 'GS 2', 'GS 3', 'GS 4', 'Other'];
-/** Rows a list shows before "more"; the rest scrolls inside the list, never the page. */
-const ROWS = 5;
-const num = (n: number) => n.toLocaleString('en-IN');
-const count = (n: number, word: string) => `${num(n)} ${word}${n === 1 ? '' : 's'}`;
-const what = (b: Block): string => [b.rev && `${b.rev} to revise`, b.fresh && `${b.fresh} new`].filter(Boolean).join(', ');
-const place = (t: Topic) => `${t.name}: ${t.subject === t.name ? '' : `${t.subject}, `}${t.paper}`;
-
-function List<T>({ items, row }: { items: T[]; row: (item: T) => ReactNode }) {
-  const [all, setAll] = useState(false);
+/** Every day up to the exam; a brighter square is a fuller day. */
+function Heat({ name, unit, of, steps, day, first }: { name: string; unit: string; of: Record<string, number>; steps: [number, number]; day: string; first: string }) {
+  const from = mondayOf(first);
+  const weeks = Math.floor(daysBetween(from, PLAN.exam) / 7) + 1;
+  const at = (week: number, d: number) => addDays(from, week * 7 + d);
+  const done = Object.entries(of).filter(([d, n]) => n > 0 && d >= from && d <= day);
+  const total = done.reduce((n, [, k]) => n + k, 0);
+  const level = (n: number) => (!n ? '' : n < steps[0] ? 'l1' : n < steps[1] ? 'l2' : 'l3');
+  const cols = Array.from({ length: weeks }, (_, i) => i);
   return (
-    <>
-      <div className={all ? 'rows all' : 'rows'}>{(all ? items : items.slice(0, ROWS)).map(row)}</div>
-      {items.length > ROWS && (
-        <button className="alt more" onClick={() => setAll(!all)}>
-          {all ? 'Show fewer' : `${items.length - ROWS} more`}
-        </button>
-      )}
-    </>
-  );
-}
-
-/** A past question in four lines; when that cuts it off, a button shows the rest. */
-function Question({ pyq, topic }: { pyq: Pyq; topic: string }) {
-  const text = useRef<HTMLParagraphElement>(null);
-  const [whole, setWhole] = useState(false);
-  const [cut, setCut] = useState(false);
-  useLayoutEffect(() => {
-    const p = text.current;
-    if (!p) return;
-    const measure = () => setCut(p.scrollHeight > p.clientHeight + 1);
-    measure();
-    const seen = new ResizeObserver(measure); // the pane can change its width
-    seen.observe(p);
-    return () => seen.disconnect();
-  }, []);
-  return (
-    <>
-      <p ref={text} className={whole ? 'q whole' : 'q'}>
-        {pyq.q}
-      </p>
-      <p className="src">
-        {topic}, {pyq.y}, {pyq.m} marks
-        {(cut || whole) && (
-          <button className="alt" onClick={() => setWhole(!whole)}>
-            {whole ? 'Less' : 'Read all'}
-          </button>
-        )}
-      </p>
-    </>
-  );
-}
-
-export function Dashboard({ snap, saved, plan, act }: Props) {
-  const byId = new Map(snap.topics.map((t) => [t.id, t]));
-  const next = nextBlock(snap, plan);
-  const lead = next && byId.get(next.id);
-  const done = doneToday(snap);
-  const blocks = plan.blocks.filter((b) => byId.has(b.id));
-  const finished = blocks.filter((b) => openIn(b, byId.get(b.id)) === 0 && doneIn(b, byId.get(b.id)) > 0);
-  const ahead = blocks.filter((b) => openIn(b, byId.get(b.id)) > 0);
-  const left = ahead.reduce((n, b) => n + openIn(b, byId.get(b.id)), 0);
-  const minutes = Math.max(1, Math.round((left * (snap.pace ?? 60)) / 60));
-  const started = done > 0;
-  const f = forecast(snap, saved);
-  const weak = weakTopics(snap, saved);
-  const write = toWrite(snap, saved);
-  const note = sundayNote(snap, saved);
-
-  const monday = addDays(mondayOf(snap.day), -49);
-  const studied = Array.from({ length: 56 }, (_, i) => addDays(monday, i)).filter((d) => d <= snap.day);
-  const reviews = studied.reduce((n, d) => n + (snap.calendar[d] ?? 0), 0);
-  const level = (n: number) => (n === 0 ? 'l0' : n < 10 ? 'l1' : n < 25 ? 'l2' : 'l3');
-
-  return (
-    <div className="md md-page">
-      <style>{STYLE}</style>
-      <main>
-        <div className="top">
-          <h1>Mains</h1>
-          <span className="left">
-            {count(Math.max(0, daysBetween(snap.day, PLAN.exam)), 'day')} to {longDate(PLAN.exam, true)}
+    <section>
+      <div className="awh" style={{ margin: 0 }}>
+        <h3>{name}</h3>
+        <span>{total ? `${total.toLocaleString('en-IN')} on ${done.length} day${done.length === 1 ? '' : 's'}` : 'none yet'}</span>
+      </div>
+      <div className="hm" style={{ ['--weeks' as string]: weeks }}>
+        <span />
+        {cols.map((c) => (
+          <span key={c} className="m">
+            {c && at(c, 6).slice(5, 7) !== at(c, -1).slice(5, 7) ? longDate(at(c, 6)).split(' ')[1].slice(0, 3) : ''}
           </span>
-        </div>
+        ))}
+        {['Mon', '', 'Wed', '', 'Fri', '', 'Sun'].map((w, i) => [
+          <span key={`w${i}`}>{w}</span>,
+          ...cols.map((c) => {
+            const d = at(c, i);
+            const n = of[d] ?? 0;
+            if (d > PLAN.exam) return <span key={d} />;
+            const title = d === PLAN.exam ? `Exam, ${longDate(d)}` : d > day ? longDate(d) : `${longDate(d)}: ${n} ${unit}${n === 1 ? '' : 's'}`;
+            return <i key={d} className={`${d > day ? 'to' : level(n)}${d === PLAN.exam ? ' x' : ''}`} title={title} />;
+          }),
+        ])}
+      </div>
+    </section>
+  );
+}
 
-        <div className="focus">
-          {next && lead ? (
-            <div>
-              <p className="why">{plan.easy && !started ? 'Welcome back. Half a day today, starting with' : started ? 'Carry on with' : 'Start with'}</p>
-              <h2>
-                <span>{lead.name}</span>
-              </h2>
-              <p className="facts">
-                {lead.subject}, {lead.paper}. {lead.seen} of {count(lead.n, 'card')} seen{lead.last ? `, last opened ${ago(lead.last, snap.day)}` : ''}.
-                {pyqsOf(lead).length ? ` Asked in ${count(pyqsOf(lead).length, 'PYQ')}.` : ''}
-              </p>
-              <button className="go" onClick={() => act.start(next.id)}>
-                Start {count(left, 'card')}
-              </button>
-              <button className="alt" onClick={() => act.swap(next.id)}>
-                Swap this
-              </button>
-            </div>
-          ) : (
-            <div>
-              <p className="why">{snap.topics.length ? 'Done for today' : 'No cards yet'}</p>
-              <h2>
-                <span>{count(done, 'card')}</span>
-              </h2>
-              <p className="facts">Tomorrow starts fresh. Nothing carries over.</p>
-              {plan.size !== 'long' && snap.topics.length > 0 && (
-                <button className="alt" onClick={() => act.size(plan.size === 'short' ? 'normal' : 'long')}>
-                  Keep going
-                </button>
-              )}
-            </div>
-          )}
-          <div className="day">
-            <b>
-              {num(done)} of {num(plan.goal)} cards today
-            </b>
-            <span className="bar">
-              <i className="st" style={{ width: `${Math.min(100, (done / Math.max(plan.goal, 1)) * 100)}%` }} />
-            </span>
-            <p>{left > 0 ? `About ${count(minutes, 'minute')} left.` : 'Nothing left for today.'}</p>
-            <div className="seg" role="group" aria-label="Length of today">
-              {(Object.keys(SIZES) as Size[]).map((s) => (
-                <button key={s} aria-pressed={plan.size === s && !plan.easy} onClick={() => act.size(s)}>
-                  {s === 'short' ? 'Short' : s === 'normal' ? 'Normal' : 'Long'} {SIZES[s]}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="three">
-          <section className="today">
-            <h3>Today</h3>
-            {finished.length > 0 && (
-              <div className="row off">
-                <span className="nm" title={finished.map((b) => byId.get(b.id)?.name).join(', ')}>
-                  ✓ {finished.map((b) => byId.get(b.id)?.name).join(', ')}
-                </span>
-                <span className="r">{count(finished.reduce((n, b) => n + doneIn(b, byId.get(b.id)), 0), 'card')} done</span>
-                <span />
-              </div>
-            )}
-            <List
-              items={ahead}
-              row={(b) => {
-                const t = byId.get(b.id) as Topic;
-                const so = doneIn(b, t);
-                return (
-                  <div className="row" key={b.id}>
-                    <button className="nm open" title={place(t)} onClick={() => act.open(t.id)}>
-                      {t.name}
-                    </button>
-                    <span className="r">{so ? `${so} of ${planned(b)} done` : what(b)}</span>
-                    <button className="act quiet" aria-label={`Swap ${t.name}`} onClick={() => act.swap(b.id)}>
-                      Swap
-                    </button>
-                  </div>
-                );
-              }}
-            />
-          </section>
-
-          <section className="weak">
-            <h3>Weak portions</h3>
-            {weak.length ? (
-              <List
-                items={weak}
-                row={(t) => (
-                  <div className="row" key={t.id}>
-                    <button className="nm open" title={place(t)} onClick={() => act.open(t.id)}>
-                      {t.name}
-                    </button>
-                    <span className="r">
-                      {t.weak} of {t.n}
-                    </span>
-                    <button className="act" aria-label={`Start ${t.name}`} onClick={() => act.review(t)}>
-                      Start
-                    </button>
-                  </div>
-                )}
-              />
-            ) : (
-              <p className="none">None. A card comes here after Forgot or Hard, and leaves after two Goods on different days.</p>
-            )}
-          </section>
-
-          <section className="write">
-            <h3>Write one answer</h3>
-            {write ? (
+/** One question on the whole window; after "I wrote it" the next one comes by itself. */
+function Write({ list, at, tick, another, move, stop }: { list: Task[]; at: number; tick: (i: number) => void; another: (i: number) => void; move: (at: number) => void; stop: () => void }) {
+  const x = list[at];
+  useKeys((k) => (k === 'Escape' ? (stop(), true) : false));
+  const wroteAt = useRef(-Infinity);
+  const wrote = () => {
+    if (Date.now() - wroteAt.current < DOUBLE_MS) return; // the next question's button stands in the same place
+    wroteAt.current = Date.now();
+    tick(x.pyq.i);
+    const next = list.map((_, k) => (at + 1 + k) % list.length).find((k) => k !== at && !list[k].done);
+    if (next === undefined) stop();
+    else move(next);
+  };
+  return (
+    <>
+      <div className="line">
+        <i style={{ width: `${(list.filter((t) => t.done).length / list.length) * 100}%` }} />
+      </div>
+      <div className="ptop">
+        <b>Write</b>
+        <span className="on">
+          {x.topic.name}, {x.topic.paper}
+        </span>
+        <span className="ct">
+          {at + 1} of {list.length}
+        </span>
+        <button className="alt" onClick={stop}>
+          Stop
+        </button>
+      </div>
+      <div className="body">
+        <div className="in">
+          <h2>{x.pyq.q}</h2>
+          <p className="src">
+            {x.pyq.y}, {x.pyq.m} marks{x.again ? ', written once before' : ''}
+          </p>
+          <div className="one">
+            {x.done ? (
               <>
-                <Question key={write.pyq.i} pyq={write.pyq} topic={write.topic.name} />
-                <button className="go small" onClick={() => act.wrote(write.pyq)}>
+                <span>Written ✓</span>
+                <button className="alt" onClick={() => tick(x.pyq.i)}>
+                  Undo
+                </button>
+              </>
+            ) : (
+              <>
+                <button className="go" onClick={wrote}>
                   I wrote it
                 </button>
-                <button className="alt" onClick={() => act.pass(write.pyq)}>
-                  Another
+                <button className="alt" onClick={() => another(x.pyq.i)}>
+                  Another question
                 </button>
               </>
-            ) : (
-              <p className="none">Finish a topic and one of its past questions comes here.</p>
             )}
-          </section>
+          </div>
         </div>
+      </div>
+    </>
+  );
+}
 
-        <div className="three">
-          <section className="papers">
-            <h3>
-              {num(f.cards - f.unseen)} of {num(f.cards)} cards seen
-            </h3>
-            {PAPERS.map((p) => {
-              const list = snap.topics.filter((t) => t.paper === p);
-              if (!list.length) return null;
-              const sum = (key: 'n' | 'seen' | 'strong') => list.reduce((n, t) => n + t[key], 0);
-              const [n, seen, strong] = [sum('n'), sum('seen'), sum('strong')];
+export function Dashboard({ deck, saved, act }: { deck: Deck; saved: Saved; act: Actions }) {
+  const { day } = deck;
+  const [writing, setWriting] = useState<number>();
+  const size = sizeOf(saved, day);
+  const { goal, did, left, revise } = today(deck, size);
+  const tasks = tasksOf(deck, saved);
+  const go = () => act.start(did ? 'Carry on' : 'Today', left);
+  const open = writing !== undefined && writing < tasks.length;
+  useKeys((k) => {
+    if (open) return false;
+    if (k === 'Escape') return act.close(), true;
+    return left.length > 0 && (k === ' ' || k === 'Enter') && (go(), true);
+  });
+
+  if (open) return <Write list={tasks} at={writing} tick={act.tick} another={act.another} move={setWriting} stop={() => setWriting(undefined)} />;
+
+  const fresh = left.slice(revise).map((q) => deck.topicOf.get(q));
+  const lead = fresh[0];
+  const papers = [...new Set(fresh.map((t) => t?.paper))];
+  const from = papers.length > 1 ? `${papers.slice(0, -1).join(', ')} and ${papers[papers.length - 1]}` : papers[0];
+  const written = tasks.filter((t) => t.done).length;
+  const todo = tasks.findIndex((t) => !t.done);
+  const first = [PLAN.writeFrom, ...Object.keys(deck.calendar)].sort()[0];
+  const heatFrom = first > PLAN.start ? first : PLAN.start; // an older practice day must not squeeze the squares
+  return (
+    <main className="home">
+      <div className="top">
+        <h1>Mains</h1>
+        <span className="left">
+          {daysBetween(day, PLAN.exam)} days to {longDate(PLAN.exam, true)}
+        </span>
+      </div>
+      <div className="focus">
+        {left.length ? (
+          <div>
+            <p className="why">{did ? 'Carry on with' : 'Start with'}</p>
+            <h2>
+              <span>{revise ? `${count(revise)} to revise` : lead?.name}</span>
+            </h2>
+            <p className="facts">
+              {revise
+                ? from
+                  ? `Then ${left.length - revise} new from ${from}.`
+                  : 'The ones you are most likely to have forgotten.'
+                : lead && `${lead.subject}, ${lead.paper}. ${lead.cards.filter(([q]) => deck.now.has(q)).length} of ${count(lead.cards.length)} seen.`}
+            </p>
+            <button className="go" onClick={go}>
+              Start {count(left.length)}
+            </button>
+          </div>
+        ) : (
+          <div>
+            <p className="why">Done for today</p>
+            <h2>
+              <span>{count(did)}</span>
+            </h2>
+            <p className="facts">Tomorrow starts fresh. Nothing carries over.</p>
+          </div>
+        )}
+        <div className="day">
+          <b>
+            {did} of {Math.max(goal, did)} cards today
+          </b>
+          <span className="bar">
+            <i style={{ width: `${goal ? Math.min(100, (did / goal) * 100) : 0}%` }} />
+          </span>
+          <p>{left.length ? `About ${Math.max(1, Math.round((left.length * deck.pace) / 60))} minutes left.` : 'Nothing left for today.'}</p>
+          <div className="seg" role="group" aria-label="Length of today">
+            {(Object.keys(SIZES) as Size[]).map((s) => (
+              <button key={s} aria-pressed={s === size} onClick={() => act.size(s)}>
+                {s} {SIZES[s]}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="five">
+        <h3>
+          {deck.now.size.toLocaleString('en-IN')} of {count(deck.topicOf.size)} seen
+        </h3>
+        {[...SHORT, NOT].map((n, k) => (
+          <span key={n} className={k ? 'hd' : 'hd f'} style={{ ['--c' as string]: k < 4 ? `var(--g${k})` : 'var(--track)' }}>
+            <i />
+            {n}
+          </span>
+        ))}
+        {PAPERS.map((p) => {
+          const mine = deck.topics.filter((t) => t.paper === p);
+          const g = groups(deck, mine);
+          const n = g.reduce((sum, l) => sum + l.length, 0);
+          return [
+            <button key={p} className="gs" disabled={!mine.length} onClick={() => act.openPaper(mine[0].paperId)}>
+              {p}
+            </button>,
+            <Four key={`${p}b`} of={g.map((l) => l.length)} n={n || 1} />,
+            ...g.map((l, k) => {
+              const name = k < 4 ? NAMES[k] : NOT;
+              if (!l.length) return <span key={p + k} className="cell">0</span>;
               return (
-                <button className="row" key={p} title={`${strong} strong · ${seen - strong} seen, not strong yet · ${n - seen} not seen`} onClick={() => act.open(list[0].paperId)}>
-                  <b>{p}</b>
-                  <span className="bar">
-                    {strong > 0 && <i className="st" style={{ width: `${(strong / n) * 100}%` }} />}
-                    {seen > strong && <i className="se" style={{ width: `${((seen - strong) / n) * 100}%` }} />}
-                  </span>
-                  <span className="r">
-                    {num(seen)} of {num(n)}
-                  </span>
+                <button key={p + k} className="cell" title={`Start ${count(l.length)}`} aria-label={`Start ${p}, ${name}, ${count(l.length)}`} onClick={() => act.start(`${p}, ${name}`, k < 4 ? l : unread(deck, p))}>
+                  {l.length}
                 </button>
               );
-            })}
-            <div className="leg">
-              <span>
-                <i className="l3" />
-                Strong
-              </span>
-              <span>
-                <i style={{ background: 'var(--seen)' }} />
-                Seen
-              </span>
-              <span>
-                <i className="l0" />
-                Not seen
-              </span>
-            </div>
-          </section>
-
-          <section className="road">
-            {note ? (
-              <>
-                <h3>This week</h3>
-                {note.map((line) => (
-                  <p key={line}>{line}</p>
-                ))}
-              </>
-            ) : (
-              <>
-                <h3>The way to {longDate(PLAN.exam)}</h3>
-                <p>
-                  {f.toMake ? `All ${num(PLAN.target)} cards` : 'Every card'} seen once by about <b>{longDate(f.allSeen)}</b>, at {+f.rate.toFixed(1)} days a week.{f.fits ? '' : ' That is too late.'}
-                </p>
-                {f.waiting.length > 0 && (
-                  <p title={f.waiting.map((id) => byId.get(id)?.name).join(', ')}>
-                    {count(f.waiting.length, 'topic')} moved to the end of the queue.
-                  </p>
-                )}
-                {f.toMake > 0 && f.runsOut && (
-                  <p>
-                    New cards here last until about <b>{longDate(f.runsOut)}</b>.
-                  </p>
-                )}
-                {f.toMake > 0 && f.build.length > 0 && (
-                  <p>
-                    Build next: <b>{f.build[0].name}</b>, {f.build[0].cards ? count(f.build[0].cards, 'card') : 'no cards yet'} for {f.build[0].marks} marks a year.
-                  </p>
-                )}
-              </>
-            )}
-          </section>
-
-          <section>
-            <h3>Last 8 weeks</h3>
-            <div className="cal">
-              {['Mon', '', 'Wed', '', 'Fri', '', 'Sun'].map((w, r) => [
-                <span key={`w${r}`}>{w}</span>,
-                ...Array.from({ length: 8 }, (_, c) => {
-                  const day = addDays(monday, c * 7 + r);
-                  if (day > snap.day) return <span key={day} />;
-                  const n = snap.calendar[day] ?? 0;
-                  return <span key={day} className={`c ${level(n)}`} title={`${longDate(day)}: ${count(n, 'review')}`} />;
-                }),
-              ])}
-              <p>
-                {count(reviews, 'review')}
-                <br />
-                on {count(studied.filter((d) => snap.calendar[d]).length, 'day')}
-              </p>
-            </div>
-          </section>
+            }),
+          ];
+        })}
+      </div>
+      <section className="aw">
+        <div className="awh">
+          <h3>Write {tasks.length || PLAN.answers} answers</h3>
+          <span>{tasks.length ? `${written} of ${tasks.length} written` : day < PLAN.writeFrom ? `from ${longDate(PLAN.writeFrom)}` : 'after the first topic you read'}</span>
+          {todo >= 0 && (
+            <button className="act" onClick={() => setWriting(todo)}>
+              {written ? 'Carry on' : 'Start'}
+            </button>
+          )}
         </div>
-      </main>
-    </div>
+        {tasks.length > 0 && (
+          <div className="ten">
+            {tasks.map((x, n) => (
+              <button key={x.pyq.i} className={x.done ? 'ok' : ''} title={x.pyq.q} onClick={() => setWriting(n)}>
+                <span className="no">{x.done ? '✓' : n + 1}</span>
+                <span className="qq">{x.pyq.q}</span>
+                <span className="pm">
+                  {x.topic.paper}, {x.pyq.m}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+      <div className="heat">
+        <Heat name="Cards" unit="card" steps={[20, 40]} day={day} first={heatFrom} of={deck.calendar} />
+        <Heat name="Answers" unit="answer" steps={[4, 8]} day={day} first={heatFrom} of={answersByDay(saved)} />
+      </div>
+    </main>
   );
 }
