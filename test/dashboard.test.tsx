@@ -1,0 +1,91 @@
+import { render, unmountComponentAtNode } from 'react-dom';
+import { act as step } from 'react-dom/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { settle, setTier } from '../src/lib/choices';
+import type { Snapshot } from '../src/lib/model';
+import { tierOf, type Saved } from '../src/lib/plan';
+import { Dashboard, type Actions } from '../src/view/Dashboard';
+import { rev, snap, topic } from './base';
+
+const DAY = '2027-01-11';
+const SPEC = { 'GS-2/Polity/Federalism': 25, 'GS-2/Polity/Judiciary': 24, 'GS -1/Geography/Tides': 10 };
+let host: HTMLElement;
+let act: Record<keyof Actions, ReturnType<typeof vi.fn>>;
+beforeEach(() => {
+  host = document.body.appendChild(document.createElement('div'));
+  act = { start: vi.fn(), review: vi.fn(), open: vi.fn(), size: vi.fn(), swap: vi.fn(), tier: vi.fn(), wrote: vi.fn(), pass: vi.fn() };
+});
+afterEach(() => {
+  unmountComponentAtNode(host);
+  host.remove();
+});
+const show = (s: Snapshot, saved: Saved = {}) => {
+  const full = settle(s, saved);
+  step(() => void render(<Dashboard snap={s} saved={full} plan={full.plan!} act={act as unknown as Actions} />, host));
+  return full;
+};
+const text = () => (host.querySelector('main')?.textContent ?? '').replace(/\s+/g, ' ');
+const click = (name: string) => {
+  const b = [...host.querySelectorAll('button')].find((x) => x.getAttribute('aria-label') === name || x.textContent?.trim() === name);
+  if (!b) throw new Error(`no button ${name}`);
+  step(() => void b.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+};
+
+describe('the dashboard', () => {
+  it('opens with one topic, one button and the day', () => {
+    const s = snap(DAY, SPEC);
+    show(s);
+    expect(text()).toContain('141 days to 1 June 2027');
+    expect(text()).toContain('Start withFederalism');
+    expect(text()).toContain('0 of 50 cards today');
+    click('Start 50 cards');
+    expect(act.start).toHaveBeenCalledWith(topic(s, 'Federalism').id);
+  });
+  it('every button does its one thing', () => {
+    const s = snap(DAY, SPEC, { 'Tides-0': { h: [rev('2027-01-10', 0)], next: DAY } });
+    show(s);
+    click('Long 75');
+    expect(act.size).toHaveBeenCalledWith('long');
+    click('Swap Judiciary');
+    expect(act.swap).toHaveBeenCalledWith(topic(s, 'Judiciary').id);
+    click('Start Tides');
+    expect(act.review).toHaveBeenCalledWith(topic(s, 'Tides'));
+    const papers = [...host.querySelectorAll<HTMLButtonElement>('.papers .row')];
+    step(() => void papers.find((b) => b.textContent?.startsWith('GS 2'))?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    click('Move Polity down to Should');
+    expect(act.tier).toHaveBeenCalledWith({ subject: { id: 'GS-2/Polity', topics: [topic(s, 'Federalism').id, topic(s, 'Judiciary').id] } }, 'should');
+  });
+  it('shows a finished day without a backlog', () => {
+    const s = snap(DAY, { 'GS-2/Polity/Rights': 2 }, { 'Rights-0': { h: [rev(DAY)], next: '2027-02-01' }, 'Rights-1': { h: [rev(DAY)], next: '2027-02-01' } });
+    show(s);
+    expect(text()).toContain('Done for today2 cards');
+    expect(text()).toContain('Nothing carries over');
+  });
+  it('gives a question to write once a topic is finished', () => {
+    const s = snap(DAY, { 'GS-2/Polity/Preamble': 1, 'GS-2/Polity/Rights': 5 }, { 'Preamble-0': { h: [rev('2027-01-10')], next: '2027-02-01' } });
+    show(s);
+    expect(text()).toContain('Write one answer');
+    click('Done, I wrote it');
+    expect(act.wrote).toHaveBeenCalledTimes(1);
+  });
+  it('an empty base does not break it', () => {
+    show(snap(DAY, {}));
+    expect(text()).toContain('No cards yet');
+  });
+});
+
+describe('choices', () => {
+  it('a new priority changes today at once and keeps what was done', () => {
+    const s = snap(DAY, SPEC);
+    const saved = settle(s, {});
+    const up = setTier(s, saved, { subject: { id: 'GS -1/Geography', topics: ['GS -1/Geography/Tides'] } }, 'must');
+    expect(tierOf(topic(s, 'Tides'), up)).toBe('must');
+    const down = setTier(s, up, { subject: { id: 'GS-2/Polity', topics: [] } }, 'light');
+    expect(down.plan?.blocks[0].id).toBe('GS -1/Geography/Tides');
+  });
+  it('settling twice changes nothing', () => {
+    const s = snap(DAY, SPEC);
+    const once = settle(s, {});
+    expect(settle(s, once)).toBe(once);
+  });
+});

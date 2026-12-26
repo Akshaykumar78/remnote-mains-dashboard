@@ -1,0 +1,13 @@
+{
+  "manifestVersion": 1,
+  "id": "mains-dashboard",
+  "name": "Mains Dashboard",
+  "author": "Akshaykumar78",
+  "description": "A daily plan of 50 cards up to the exam, a dashboard of every topic, and folder pages that show what is seen and what is strong.",
+  "version": { "major": 1, "minor": 0, "patch": 0 },
+  "repoUrl": "https://github.com/Akshaykumar78/remnote-mains-dashboard",
+  "unlisted": true,
+  "enableOnMobile": false,
+  "requestNative": false,
+  "requiredScopes": [{ "type": "All", "level": "Read" }]
+}
